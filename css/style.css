@@ -22,11 +22,12 @@
     --radius-md: 8px;
     --radius-lg: 12px;
     --header-height: 56px;
-    --panel-width: 260px;
+    --panel-width: 280px;
     --transition: all 0.2s ease;
+    --layer-height: 36px;
+    --ruler-size: 20px;
 }
 
-/* 重置样式 */
 * {
     margin: 0;
     padding: 0;
@@ -79,11 +80,17 @@ body {
     gap: 12px;
 }
 
+.tool-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
 .tool-btn {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 16px;
+    padding: 8px 12px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     background: var(--panel-bg);
@@ -96,11 +103,18 @@ body {
 .tool-btn:hover:not(:disabled) {
     background: var(--bg-color);
     border-color: var(--primary-color);
+    color: var(--primary-color);
 }
 
 .tool-btn:disabled {
-    opacity: 0.5;
+    opacity: 0.4;
     cursor: not-allowed;
+}
+
+.tool-btn.active {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
 }
 
 .tool-btn.primary {
@@ -121,6 +135,14 @@ body {
 .tool-btn.danger:hover:not(:disabled) {
     background: var(--danger-color);
     color: white;
+}
+
+.zoom-display {
+    font-size: 12px;
+    color: var(--text-secondary);
+    min-width: 45px;
+    text-align: center;
+    font-weight: 500;
 }
 
 .divider {
@@ -241,6 +263,125 @@ body {
 }
 
 /* ========================================
+   图层面板
+   ======================================== */
+.layers-panel {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-color);
+}
+
+.layers-empty {
+    padding: 20px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.layer-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--panel-bg);
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: var(--transition);
+    user-select: none;
+}
+
+.layer-item:last-child {
+    border-bottom: none;
+}
+
+.layer-item:hover {
+    background: var(--bg-color);
+}
+
+.layer-item.selected {
+    background: rgba(74, 144, 217, 0.1);
+    border-left: 3px solid var(--primary-color);
+}
+
+.layer-item.dragging {
+    opacity: 0.5;
+}
+
+.layer-item.drag-over {
+    border-top: 2px solid var(--primary-color);
+}
+
+.layer-item.locked {
+    opacity: 0.6;
+}
+
+.layer-item.hidden-layer {
+    opacity: 0.4;
+}
+
+.layer-icon {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+}
+
+.layer-name {
+    flex: 1;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.layer-name-input {
+    flex: 1;
+    font-size: 13px;
+    padding: 2px 4px;
+    border: 1px solid var(--primary-color);
+    border-radius: 2px;
+    outline: none;
+}
+
+.layer-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.layer-action-btn {
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 3px;
+    transition: var(--transition);
+}
+
+.layer-action-btn:hover {
+    background: var(--bg-color);
+    color: var(--text-color);
+}
+
+.layer-action-btn.active {
+    color: var(--primary-color);
+}
+
+.layer-checkbox {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+/* ========================================
    画布区域
    ======================================== */
 .canvas-wrapper {
@@ -265,11 +406,118 @@ body {
     position: relative;
     box-shadow: var(--shadow-lg);
     background: white;
+    width: calc(800px + var(--ruler-size));
+    height: calc(600px + var(--ruler-size));
+}
+
+.rulers-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+}
+
+.ruler {
+    position: absolute;
+    background: #fafafa;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+}
+
+.ruler-h {
+    top: 0;
+    left: var(--ruler-size);
+    right: 0;
+    height: var(--ruler-size);
+    border-top: none;
+}
+
+.ruler-v {
+    top: var(--ruler-size);
+    left: 0;
+    bottom: 0;
+    width: var(--ruler-size);
+    border-left: none;
+}
+
+.ruler-corner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--ruler-size);
+    height: var(--ruler-size);
+    background: #f0f0f0;
+    border: 1px solid var(--border-color);
+    border-top: none;
+    border-left: none;
+}
+
+.ruler-canvas {
+    display: block;
+}
+
+.ruler-mark {
+    position: absolute;
+    background: #333;
+}
+
+.ruler-mark span {
+    position: absolute;
+    font-size: 10px;
+    color: #666;
+}
+
+.ruler-h .ruler-mark {
+    width: 1px;
+    height: 10px;
+    bottom: 0;
+}
+
+.ruler-h .ruler-mark.small {
+    height: 5px;
+}
+
+.ruler-h .ruler-mark span {
+    bottom: 12px;
+    left: -50%;
+    transform: translateX(-50%);
+}
+
+.ruler-v .ruler-mark {
+    height: 1px;
+    width: 10px;
+    right: 0;
+}
+
+.ruler-v .ruler-mark.small {
+    width: 5px;
+}
+
+.ruler-v .ruler-mark span {
+    right: 12px;
+    top: -50%;
+    transform: translateY(-50%);
+}
+
+.canvas-viewport {
+    position: absolute;
+    top: var(--ruler-size);
+    left: var(--ruler-size);
+    width: 800px;
+    height: 600px;
+    overflow: hidden;
 }
 
 #editorCanvas {
     display: block;
     cursor: crosshair;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
 }
 
 .canvas-info {
@@ -285,6 +533,18 @@ body {
     padding: 6px 16px;
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-sm);
+    z-index: 10;
+}
+
+/* ========================================
+   网格
+   ======================================== */
+.grid-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 1;
 }
 
 /* ========================================
@@ -295,6 +555,7 @@ body {
     border: 2px solid var(--primary-color);
     pointer-events: none;
     z-index: 10;
+    box-shadow: 0 0 0 1px rgba(74, 144, 217, 0.3);
 }
 
 .resize-handle {
@@ -306,6 +567,7 @@ body {
     border-radius: 50%;
     pointer-events: auto;
     cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .resize-handle.nw { top: -6px; left: -6px; cursor: nw-resize; }
@@ -322,27 +584,39 @@ body {
     top: -30px;
     left: 50%;
     transform: translateX(-50%);
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     background: var(--primary-color);
     border-radius: 50%;
     pointer-events: auto;
     cursor: grab;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .rotate-handle::after {
     content: '';
     position: absolute;
-    top: 12px;
+    top: 14px;
     left: 50%;
     transform: translateX(-50%);
     width: 2px;
-    height: 12px;
+    height: 10px;
     background: var(--primary-color);
 }
 
 .rotate-handle:active {
     cursor: grabbing;
+}
+
+/* ========================================
+   多选框
+   ======================================== */
+.multi-select-box {
+    position: absolute;
+    border: 1px dashed var(--primary-color);
+    background: rgba(74, 144, 217, 0.1);
+    pointer-events: none;
+    z-index: 15;
 }
 
 /* ========================================
@@ -360,13 +634,13 @@ body {
 
 .guide-line {
     position: absolute;
-    background: var(--primary-color);
+    background: #ff4757;
     opacity: 0;
     transition: opacity 0.15s ease;
 }
 
 .guide-line.visible {
-    opacity: 0.6;
+    opacity: 0.8;
 }
 
 .h-guide {
@@ -424,6 +698,10 @@ body {
     gap: 12px;
 }
 
+.prop-row.three-cols {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
 .prop-row .prop-group {
     margin-bottom: 0;
 }
@@ -445,6 +723,7 @@ body {
 .prop-group select:focus {
     outline: none;
     border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.2);
 }
 
 .prop-group textarea {
@@ -486,6 +765,83 @@ body {
     background: var(--primary-color);
     border-radius: 50%;
     cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.prop-group input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+}
+
+/* ========================================
+   文本样式区域
+   ======================================== */
+#textStyleSection {
+    display: none;
+}
+
+#textStyleSection.visible {
+    display: block;
+}
+
+.shadow-controls {
+    padding: 8px;
+    background: var(--bg-color);
+    border-radius: var(--radius-sm);
+    margin-top: 6px;
+}
+
+/* ========================================
+   形状样式区域
+   ======================================== */
+#shapeStyleSection {
+    display: none;
+}
+
+#shapeStyleSection.visible {
+    display: block;
+}
+
+/* ========================================
+   图片样式区域
+   ======================================== */
+#imageStyleSection {
+    display: none;
+}
+
+#imageStyleSection.visible {
+    display: block;
+}
+
+.flip-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.flip-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--panel-bg);
+    color: var(--text-color);
+    font-size: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.flip-btn:hover {
+    background: var(--bg-color);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
 }
 
 /* ========================================
@@ -552,6 +908,10 @@ body {
     flex-direction: column;
 }
 
+.export-modal {
+    width: 600px;
+}
+
 .modal-header {
     display: flex;
     align-items: center;
@@ -581,9 +941,36 @@ body {
 .modal-body {
     padding: 20px;
     overflow: auto;
+}
+
+.export-modal .modal-body {
     display: flex;
-    justify-content: center;
+    gap: 20px;
+}
+
+.export-preview {
+    flex: 1;
+    display: flex;
     align-items: center;
+    justify-content: center;
+    background: var(--bg-color);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    min-height: 200px;
+}
+
+.export-preview img {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+}
+
+.export-options {
+    width: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .modal-body img {
@@ -608,11 +995,12 @@ body {
     cursor: pointer;
     transition: var(--transition);
     text-decoration: none;
+    border: 1px solid transparent;
 }
 
 .btn-secondary {
     background: var(--bg-color);
-    border: 1px solid var(--border-color);
+    border-color: var(--border-color);
     color: var(--text-color);
 }
 
@@ -622,7 +1010,7 @@ body {
 
 .btn-primary {
     background: var(--primary-color);
-    border: 1px solid var(--primary-color);
+    border-color: var(--primary-color);
     color: white;
 }
 
@@ -638,13 +1026,14 @@ body {
     bottom: 20px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 0, 0, 0.85);
     color: white;
     padding: 12px 24px;
     border-radius: var(--radius-sm);
     font-size: 14px;
     z-index: 2000;
     animation: toastIn 0.3s ease;
+    box-shadow: var(--shadow-md);
 }
 
 @keyframes toastIn {
@@ -659,8 +1048,44 @@ body {
 }
 
 /* ========================================
+   吸附指示器
+   ======================================== */
+.snap-indicator {
+    position: absolute;
+    background: #ff4757;
+    z-index: 100;
+    pointer-events: none;
+}
+
+.snap-indicator.horizontal {
+    height: 1px;
+    width: 100%;
+}
+
+.snap-indicator.vertical {
+    width: 1px;
+    height: 100%;
+}
+
+/* ========================================
+   悬浮态样式
+   ======================================== */
+.layer-item:hover .layer-action-btn,
+.material-btn:hover,
+.action-btn:hover,
+.flip-btn:hover {
+    transform: none;
+}
+
+/* ========================================
    响应式设计
    ======================================== */
+@media (max-width: 1200px) {
+    :root {
+        --panel-width: 240px;
+    }
+}
+
 @media (max-width: 1024px) {
     :root {
         --panel-width: 220px;
@@ -719,6 +1144,15 @@ body {
         max-width: 100%;
         max-height: calc(100vh - 300px);
     }
+    
+    .rulers-container {
+        display: none;
+    }
+    
+    .canvas-viewport {
+        top: 0;
+        left: 0;
+    }
 }
 
 @media (max-width: 480px) {
@@ -749,4 +1183,8 @@ body {
 .disabled {
     opacity: 0.5;
     pointer-events: none;
+}
+
+.no-select {
+    user-select: none;
 }
