@@ -14,15 +14,27 @@ class HistoryManager {
     /**
      * 添加历史记录
      * @param {Array} elements - 当前元素数组
-     * @param {string} selectedId - 当前选中元素的ID
+     * @param {Set|Array|string} selectedIds - 当前选中元素的ID集合或单个ID
      */
-    add(elements, selectedId = null) {
+    add(elements, selectedIds = null) {
         // 如果在撤销过程中，不添加新记录
         if (this.isUndoing) return;
 
         // 深拷贝元素数组
         const snapshot = Utils.deepClone(elements);
-        
+
+        // 标准化 selectedIds 为数组
+        let normalizedSelectedIds = null;
+        if (selectedIds) {
+            if (selectedIds instanceof Set) {
+                normalizedSelectedIds = Array.from(selectedIds);
+            } else if (Array.isArray(selectedIds)) {
+                normalizedSelectedIds = selectedIds;
+            } else {
+                normalizedSelectedIds = [selectedIds];
+            }
+        }
+
         // 如果当前不是历史记录的最后一条，删除当前位置之后的所有记录
         if (this.currentIndex < this.history.length - 1) {
             this.history = this.history.slice(0, this.currentIndex + 1);
@@ -31,7 +43,7 @@ class HistoryManager {
         // 添加新记录
         this.history.push({
             elements: snapshot,
-            selectedId: selectedId,
+            selectedIds: normalizedSelectedIds,
             timestamp: Date.now()
         });
 
@@ -65,7 +77,7 @@ class HistoryManager {
 
         return {
             elements: Utils.deepClone(state.elements),
-            selectedId: state.selectedId
+            selectedIds: state.selectedIds ? new Set(state.selectedIds) : new Set()
         };
     }
 

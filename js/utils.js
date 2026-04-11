@@ -146,6 +146,23 @@ const Utils = {
     },
 
     /**
+     * 节流函数
+     * @param {Function} func - 要节流的函数
+     * @param {number} limit - 限制时间（毫秒）
+     * @returns {Function} 节流后的函数
+     */
+    throttle(func, limit) {
+        let inThrottle;
+        return function(...args) {
+            if (!inThrottle) {
+                func.apply(this, args);
+                inThrottle = true;
+                setTimeout(() => inThrottle = false, limit);
+            }
+        };
+    },
+
+    /**
      * 显示Toast提示
      * @param {string} message - 提示消息
      * @param {number} duration - 显示时长（毫秒）
@@ -236,5 +253,34 @@ const Utils = {
     round(num, decimals = 2) {
         const factor = Math.pow(10, decimals);
         return Math.round(num * factor) / factor;
+    },
+
+    /**
+     * 获取元素类型名称
+     * @param {string} type - 元素类型
+     * @returns {string} 类型名称
+     */
+    getElementTypeName(type) {
+        const names = {
+            [ElementType.TEXT]: '文本',
+            [ElementType.RECT]: '矩形',
+            [ElementType.CIRCLE]: '圆形',
+            [ElementType.LINE]: '线条',
+            [ElementType.IMAGE]: '图片',
+            [ElementType.GROUP]: '组合'
+        };
+        return names[type] || '元素';
+    },
+
+    /**
+     * 获取元素默认名称
+     * @param {string} type - 元素类型
+     * @param {Array} elements - 所有元素数组（用于计数）
+     * @returns {string} 默认名称
+     */
+    getElementDefaultName(type, elements = []) {
+        const typeName = this.getElementTypeName(type);
+        const count = elements.filter(el => el.type === type).length + 1;
+        return `${typeName} ${count}`;
     }
 };

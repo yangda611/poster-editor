@@ -26,6 +26,19 @@
                 <span>重做</span>
             </button>
             <div class="divider"></div>
+            <button id="groupBtn" class="tool-btn" title="组合 (Ctrl+G)">
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                    <path fill="currentColor" d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/>
+                </svg>
+                <span>组合</span>
+            </button>
+            <button id="ungroupBtn" class="tool-btn" title="取消组合 (Ctrl+Shift+G)">
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                    <path fill="currentColor" d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v3h-3v-3zm-3 3h3v3h-3v-3zm3 3h3v3h-3v-3zm-3-6h3v3h-3v-3z"/>
+                </svg>
+                <span>取消组合</span>
+            </button>
+            <div class="divider"></div>
             <button id="clearBtn" class="tool-btn danger" title="清空画布">
                 <svg viewBox="0 0 24 24" width="18" height="18">
                     <path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
@@ -34,41 +47,63 @@
             </button>
         </div>
         <div class="toolbar-right">
-            <button id="exportBtn" class="tool-btn primary" title="导出PNG">
+            <button id="exportBtn" class="tool-btn primary" title="导出">
                 <svg viewBox="0 0 24 24" width="18" height="18">
                     <path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
                 </svg>
-                <span>导出PNG</span>
+                <span>导出</span>
             </button>
         </div>
     </header>
 
     <!-- 主编辑区 -->
     <main class="editor-container">
-        <!-- 左侧素材面板 -->
+        <!-- 左侧面板 -->
         <aside class="panel panel-left">
+            <!-- 图层面板 -->
+            <div class="panel-section">
+                <div class="panel-header">
+                    <h3 class="panel-title">图层</h3>
+                    <div class="layer-actions">
+                        <button id="toggleAllLayers" class="icon-btn" title="显示/隐藏全部">
+                            <svg viewBox="0 0 24 24" width="16" height="16">
+                                <path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                            </svg>
+                        </button>
+                        <button id="lockAllLayers" class="icon-btn" title="锁定/解锁全部">
+                            <svg viewBox="0 0 24 24" width="16" height="16">
+                                <path fill="currentColor" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div id="layersList" class="layers-list">
+                    <div class="empty-layers">暂无图层</div>
+                </div>
+            </div>
+
             <div class="panel-section">
                 <h3 class="panel-title">基础元素</h3>
                 <div class="materials-grid">
-                    <button class="material-btn" data-type="text" title="添加文本">
+                    <button class="material-btn" data-type="text" title="添加文本 (T)">
                         <svg viewBox="0 0 24 24" width="24" height="24">
                             <path fill="currentColor" d="M5 4v3h5.5v12h3V7H19V4z"/>
                         </svg>
                         <span>文本</span>
                     </button>
-                    <button class="material-btn" data-type="rect" title="添加矩形">
+                    <button class="material-btn" data-type="rect" title="添加矩形 (R)">
                         <svg viewBox="0 0 24 24" width="24" height="24">
                             <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
                         </svg>
                         <span>矩形</span>
                     </button>
-                    <button class="material-btn" data-type="circle" title="添加圆形">
+                    <button class="material-btn" data-type="circle" title="添加圆形 (C)">
                         <svg viewBox="0 0 24 24" width="24" height="24">
                             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
                         </svg>
                         <span>圆形</span>
                     </button>
-                    <button class="material-btn" data-type="line" title="添加线条">
+                    <button class="material-btn" data-type="line" title="添加线条 (L)">
                         <svg viewBox="0 0 24 24" width="24" height="24">
                             <line x1="3" y1="21" x2="21" y2="3" stroke="currentColor" stroke-width="2"/>
                         </svg>
@@ -92,29 +127,92 @@
 
         <!-- 画布区域 -->
         <div class="canvas-wrapper">
-            <div class="canvas-container" id="canvasContainer">
-                <canvas id="editorCanvas" width="800" height="600"></canvas>
-                <!-- 选中框和控制点 -->
-                <div id="selectionBox" class="selection-box" style="display: none;">
-                    <div class="resize-handle nw" data-handle="nw"></div>
-                    <div class="resize-handle n" data-handle="n"></div>
-                    <div class="resize-handle ne" data-handle="ne"></div>
-                    <div class="resize-handle w" data-handle="w"></div>
-                    <div class="resize-handle e" data-handle="e"></div>
-                    <div class="resize-handle sw" data-handle="sw"></div>
-                    <div class="resize-handle s" data-handle="s"></div>
-                    <div class="resize-handle se" data-handle="se"></div>
-                    <div class="rotate-handle" data-handle="rotate"></div>
+            <!-- 画布控制栏 -->
+            <div class="canvas-controls">
+                <div class="canvas-controls-left">
+                    <button id="toggleRuler" class="icon-btn" title="显示/隐藏标尺">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H3V8h18v8zM6 15h2v-2H6v2zm0-4h2V9H6v2zm4 4h2v-2h-2v2zm0-4h2V9h-2v2zm4 4h2v-2h-2v2zm0-4h2V9h-2v2z"/>
+                        </svg>
+                    </button>
+                    <button id="toggleGrid" class="icon-btn" title="显示/隐藏网格">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM8 20H4v-4h4v4zm0-6H4v-4h4v4zm0-6H4V4h4v4zm6 12h-4v-4h4v4zm0-6h-4v-4h4v4zm0-6h-4V4h4v4zm6 12h-4v-4h4v4zm0-6h-4v-4h4v4zm0-6h-4V4h4v4z"/>
+                        </svg>
+                    </button>
+                    <button id="toggleSnap" class="icon-btn active" title="开启/关闭吸附">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    </button>
                 </div>
-                <!-- 参考线 -->
-                <div id="guideLines" class="guide-lines">
-                    <div class="guide-line h-guide" id="hGuide"></div>
-                    <div class="guide-line v-guide" id="vGuide"></div>
+                <div class="canvas-controls-center">
+                    <button id="zoomOut" class="icon-btn" title="缩小">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M19 13H5v-2h14v2z"/>
+                        </svg>
+                    </button>
+                    <span id="zoomValue" class="zoom-value">100%</span>
+                    <button id="zoomIn" class="icon-btn" title="放大">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                    </button>
+                    <button id="resetZoom" class="icon-btn" title="重置缩放">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="canvas-controls-right">
+                    <button id="fitCanvas" class="icon-btn" title="适应画布">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M4 4h6v2H6v4H4V4zm16 0v6h-2V6h-4V4h6zM4 20v-6h2v4h4v2H4zm16 0h-6v-2h4v-4h2v6z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 标尺 -->
+            <div id="rulerH" class="ruler ruler-h"></div>
+            <div id="rulerV" class="ruler ruler-v"></div>
+
+            <!-- 画布容器 -->
+            <div class="canvas-scroll-container" id="canvasScrollContainer">
+                <div class="canvas-viewport" id="canvasViewport">
+                    <div class="canvas-container" id="canvasContainer">
+                        <canvas id="editorCanvas" width="800" height="600"></canvas>
+                        <!-- 选中框和控制点 -->
+                        <div id="selectionBox" class="selection-box" style="display: none;">
+                            <div class="selection-inner"></div>
+                            <div class="resize-handle nw" data-handle="nw"></div>
+                            <div class="resize-handle n" data-handle="n"></div>
+                            <div class="resize-handle ne" data-handle="ne"></div>
+                            <div class="resize-handle w" data-handle="w"></div>
+                            <div class="resize-handle e" data-handle="e"></div>
+                            <div class="resize-handle sw" data-handle="sw"></div>
+                            <div class="resize-handle s" data-handle="s"></div>
+                            <div class="resize-handle se" data-handle="se"></div>
+                            <div class="rotate-handle" data-handle="rotate"></div>
+                        </div>
+                        <!-- 多选框 -->
+                        <div id="multiSelectBox" class="multi-select-box" style="display: none;"></div>
+                        <!-- 辅助线 -->
+                        <div id="guideLines" class="guide-lines">
+                            <div class="guide-line h-guide" id="hGuide"></div>
+                            <div class="guide-line v-guide" id="vGuide"></div>
+                            <div class="guide-line center-h" id="centerHGuide"></div>
+                            <div class="guide-line center-v" id="centerVGuide"></div>
+                        </div>
+                        <!-- 网格 -->
+                        <div id="gridOverlay" class="grid-overlay" style="display: none;"></div>
+                    </div>
                 </div>
             </div>
             <div class="canvas-info">
                 <span id="canvasSize">800 × 600 px</span>
                 <span id="elementCount">0 个元素</span>
+                <span id="mousePos"></span>
             </div>
         </div>
 
@@ -125,6 +223,7 @@
                     <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
                 </svg>
                 <p>选择元素以编辑属性</p>
+                <small>按住 Ctrl 可多选</small>
             </div>
             
             <div class="properties-content" id="propertiesContent" style="display: none;">
@@ -212,6 +311,44 @@
                             </select>
                         </div>
                     </div>
+
+                    <!-- 文本高级属性 -->
+                    <div class="prop-row" id="textAdvancedRow">
+                        <div class="prop-group">
+                            <label>字间距</label>
+                            <input type="number" id="letterSpacing" step="0.5" min="-5" max="20">
+                        </div>
+                        <div class="prop-group">
+                            <label>行高</label>
+                            <input type="number" id="lineHeight" step="0.1" min="0.5" max="3">
+                        </div>
+                    </div>
+
+                    <div class="prop-group" id="textAlignGroup">
+                        <label>对齐方式</label>
+                        <div class="align-buttons">
+                            <button class="align-btn" data-align="left" title="左对齐">
+                                <svg viewBox="0 0 24 24" width="16" height="16">
+                                    <path fill="currentColor" d="M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z"/>
+                                </svg>
+                            </button>
+                            <button class="align-btn" data-align="center" title="居中对齐">
+                                <svg viewBox="0 0 24 24" width="16" height="16">
+                                    <path fill="currentColor" d="M7 15v2h10v-2H7zm-4 6h18v-2H3v2zm0-8h18v-2H3v2zm4-6v2h10V7H7zM3 3v2h18V3H3z"/>
+                                </svg>
+                            </button>
+                            <button class="align-btn" data-align="right" title="右对齐">
+                                <svg viewBox="0 0 24 24" width="16" height="16">
+                                    <path fill="currentColor" d="M3 21h18v-2H3v2zm6-4h12v-2H9v2zm-6-4h18v-2H3v2zm6-4h12V7H9v2zM3 3v2h18V3H3z"/>
+                                </svg>
+                            </button>
+                            <button class="align-btn" data-align="justify" title="两端对齐">
+                                <svg viewBox="0 0 24 24" width="16" height="16">
+                                    <path fill="currentColor" d="M3 21h18v-2H3v2zm0-4h18v-2H3v2zm0-4h18v-2H3v2zm0-4h18V7H3v2zm0-6v2h18V3H3z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                     
                     <!-- 颜色 -->
                     <div class="prop-row">
@@ -237,11 +374,97 @@
                             <input type="number" id="strokeWidth" step="1" min="0" max="20">
                         </div>
                     </div>
+
+                    <!-- 文本描边 -->
+                    <div class="prop-row" id="textStrokeRow">
+                        <div class="prop-group">
+                            <label>文字描边色</label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="textStrokeColor">
+                                <input type="text" id="textStrokeColorText" placeholder="#000000">
+                            </div>
+                        </div>
+                        <div class="prop-group">
+                            <label>文字描边宽</label>
+                            <input type="number" id="textStrokeWidth" step="0.5" min="0" max="10">
+                        </div>
+                    </div>
+
+                    <!-- 阴影 -->
+                    <div class="prop-group" id="shadowGroup">
+                        <label>阴影</label>
+                        <div class="shadow-controls">
+                            <div class="prop-row">
+                                <div class="prop-group">
+                                    <label>X 偏移</label>
+                                    <input type="number" id="shadowOffsetX" step="1" min="-50" max="50" value="0">
+                                </div>
+                                <div class="prop-group">
+                                    <label>Y 偏移</label>
+                                    <input type="number" id="shadowOffsetY" step="1" min="-50" max="50" value="0">
+                                </div>
+                            </div>
+                            <div class="prop-row">
+                                <div class="prop-group">
+                                    <label>模糊</label>
+                                    <input type="number" id="shadowBlur" step="1" min="0" max="50" value="0">
+                                </div>
+                                <div class="prop-group">
+                                    <label>颜色</label>
+                                    <div class="color-picker-wrapper">
+                                        <input type="color" id="shadowColor" value="#000000">
+                                        <input type="text" id="shadowColorText" placeholder="#000000">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     
                     <!-- 透明度 -->
                     <div class="prop-group">
                         <label>透明度 <span id="opacityValue">100%</span></label>
                         <input type="range" id="opacity" min="0" max="100" value="100">
+                    </div>
+
+                    <!-- 圆角（矩形和图片） -->
+                    <div class="prop-group" id="borderRadiusGroup">
+                        <label>圆角</label>
+                        <input type="range" id="borderRadius" min="0" max="100" value="0">
+                    </div>
+
+                    <!-- 图片滤镜 -->
+                    <div class="panel-section" id="imageFiltersSection" style="display: none;">
+                        <h3 class="panel-title">图片滤镜</h3>
+                        <div class="prop-group">
+                            <label>亮度 <span id="brightnessValue">100%</span></label>
+                            <input type="range" id="brightness" min="0" max="200" value="100">
+                        </div>
+                        <div class="prop-group">
+                            <label>对比度 <span id="contrastValue">100%</span></label>
+                            <input type="range" id="contrast" min="0" max="200" value="100">
+                        </div>
+                        <div class="prop-group">
+                            <label>饱和度 <span id="saturateValue">100%</span></label>
+                            <input type="range" id="saturate" min="0" max="200" value="100">
+                        </div>
+                        <div class="prop-group">
+                            <label>模糊 <span id="blurValue">0px</span></label>
+                            <input type="range" id="blur" min="0" max="20" value="0">
+                        </div>
+                        <div class="prop-row">
+                            <button id="flipH" class="action-btn">
+                                <svg viewBox="0 0 24 24" width="16" height="16">
+                                    <path fill="currentColor" d="M15 21h2v-2h-2v2zm4-12h2V7h-2v2zM7 7v2h2V7H7zm8-4h2V1h-2v2zm4 0h2V1h-2v2zM3 21h2v-2H3v2zm0-4h2v-2H3v2zm0-4h2v-2H3v2zm0-4h2V7H3v2zm0-4h2V3H3v2zm4 16h2v-2H7v2zm0-8h2v-2H7v2zm8 8h2v-2h-2v2zm4-16h2V3h-2v2zm0 8h2v-2h-2v2zm0 8h2v-2h-2v2z"/>
+                                </svg>
+                                水平翻转
+                            </button>
+                            <button id="flipV" class="action-btn">
+                                <svg viewBox="0 0 24 24" width="16" height="16">
+                                    <path fill="currentColor" d="M21 15h2v-2h-2v2zm-12 4h2v-2H9v2zm0-12h2V5H9v2zm12 4h2V7h-2v2zM5 21h2v-2H5v2zm-2-4h2v-2H3v2zm4-4h2v-2H7v2zm0-8h2V5H7v2zm12 16h2v-2h-2v2zm-8-8h2v-2H9v2zm8-8h2V5h-2v2zm0 8h2v-2h-2v2zm0 8h2v-2h-2v2z"/>
+                                </svg>
+                                垂直翻转
+                            </button>
+                        </div>
                     </div>
                 </div>
                 
@@ -260,6 +483,12 @@
                             </svg>
                             置于底层
                         </button>
+                        <button id="duplicateElement" class="action-btn">
+                            <svg viewBox="0 0 24 24" width="16" height="16">
+                                <path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                            </svg>
+                            复制元素
+                        </button>
                         <button id="deleteElement" class="action-btn danger">
                             <svg viewBox="0 0 24 24" width="16" height="16">
                                 <path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
@@ -272,19 +501,51 @@
         </aside>
     </main>
 
-    <!-- 导出预览弹窗 -->
+    <!-- 导出设置弹窗 -->
     <div id="exportModal" class="modal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>导出预览</h3>
+                <h3>导出设置</h3>
                 <button class="modal-close" id="closeModal">&times;</button>
             </div>
             <div class="modal-body">
-                <img id="exportPreview" alt="导出预览">
+                <div class="export-settings">
+                    <div class="export-preview-container">
+                        <img id="exportPreview" alt="导出预览">
+                    </div>
+                    <div class="export-options">
+                        <div class="prop-group">
+                            <label>格式</label>
+                            <div class="format-buttons">
+                                <button class="format-btn active" data-format="png">PNG</button>
+                                <button class="format-btn" data-format="jpeg">JPG</button>
+                            </div>
+                        </div>
+                        <div class="prop-group">
+                            <label>宽度 (px)</label>
+                            <input type="number" id="exportWidth" min="100" max="4000" value="800">
+                        </div>
+                        <div class="prop-group">
+                            <label>高度 (px)</label>
+                            <input type="number" id="exportHeight" min="100" max="4000" value="600">
+                        </div>
+                        <div class="prop-group">
+                            <label>清晰度 <span id="qualityValue">100%</span></label>
+                            <input type="range" id="exportQuality" min="10" max="100" value="100">
+                        </div>
+                        <div class="prop-group" id="jpgOptions" style="display: none;">
+                            <label>背景色</label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="jpgBackground" value="#ffffff">
+                                <input type="text" id="jpgBackgroundText" placeholder="#ffffff">
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button id="cancelExport" class="btn btn-secondary">取消</button>
-                <a id="downloadLink" class="btn btn-primary" download="海报.png">下载图片</a>
+                <button id="confirmExport" class="btn btn-primary">导出</button>
             </div>
         </div>
     </div>
@@ -299,8 +560,10 @@
     <script src="js/history.js"></script>
     <script src="js/elements.js"></script>
     <script src="js/canvas.js"></script>
+    <script src="js/layers.js"></script>
     <script src="js/properties.js"></script>
     <script src="js/toolbar.js"></script>
+    <script src="js/keyboard.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

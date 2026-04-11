@@ -42,9 +42,61 @@ class ToolbarManager {
             this.exportPNG();
         });
         
+        // 组合/取消组合
+        document.getElementById('groupBtn').addEventListener('click', () => {
+            this.groupElements();
+        });
+        
+        document.getElementById('ungroupBtn').addEventListener('click', () => {
+            this.ungroupElements();
+        });
+        
         // 监听撤销/重做事件
         document.addEventListener('editor:undo', () => this.undo());
         document.addEventListener('editor:redo', () => this.redo());
+        document.addEventListener('editor:group', () => this.groupElements());
+        document.addEventListener('editor:ungroup', () => this.ungroupElements());
+
+        // 绑定画布控制按钮
+        this.bindCanvasControls();
+    }
+
+    /**
+     * 绑定画布控制按钮事件
+     */
+    bindCanvasControls() {
+        // 缩放控制
+        document.getElementById('zoomIn')?.addEventListener('click', () => {
+            this.canvasManager.zoomIn();
+        });
+
+        document.getElementById('zoomOut')?.addEventListener('click', () => {
+            this.canvasManager.zoomOut();
+        });
+
+        document.getElementById('resetZoom')?.addEventListener('click', () => {
+            this.canvasManager.resetZoom();
+        });
+
+        document.getElementById('fitCanvas')?.addEventListener('click', () => {
+            this.canvasManager.fitCanvas();
+        });
+
+        // 标尺、网格、吸附
+        document.getElementById('toggleRuler')?.addEventListener('click', () => {
+            const show = this.canvasManager.toggleRuler();
+            document.getElementById('toggleRuler')?.classList.toggle('active', show);
+        });
+
+        document.getElementById('toggleGrid')?.addEventListener('click', () => {
+            const show = this.canvasManager.toggleGrid();
+            document.getElementById('toggleGrid')?.classList.toggle('active', show);
+        });
+
+        document.getElementById('toggleSnap')?.addEventListener('click', () => {
+            const show = this.canvasManager.toggleSnap();
+            document.getElementById('toggleSnap')?.classList.toggle('active', show);
+        });
     }
 
     /**
@@ -206,7 +258,7 @@ class ToolbarManager {
             this.elementManager.restore(state.elements);
             this.canvasManager.setElements(
                 this.elementManager.elements,
-                state.selectedId
+                state.selectedIds
             );
             Utils.showToast('已撤销');
         }
@@ -221,7 +273,7 @@ class ToolbarManager {
             this.elementManager.restore(state.elements);
             this.canvasManager.setElements(
                 this.elementManager.elements,
-                state.selectedId
+                state.selectedIds
             );
             Utils.showToast('已重做');
         }
@@ -245,7 +297,7 @@ class ToolbarManager {
     }
 
     /**
-     * 导出PNG
+     * 导出图片
      */
     exportPNG() {
         if (this.elementManager.elements.length === 0) {
@@ -254,16 +306,98 @@ class ToolbarManager {
         }
         
         try {
-            const dataURL = this.canvasManager.exportToImage();
-            
             // 显示预览弹窗
             const modal = document.getElementById('exportModal');
             const preview = document.getElementById('exportPreview');
-            const downloadLink = document.getElementById('downloadLink');
             
-            preview.src = dataURL;
-            downloadLink.href = dataURL;
-            downloadLink.download = `海报_${new Date().getTime()}.png`;
+            // 默认设置
+            let currentFormat = 'png';
+            let currentWidth = this.canvasManager.canvas.width;
+            let currentHeight = this.canvasManager.canvas.height;
+            let currentQuality = 1;
+            let currentBgColor = null;
+            
+            // 更新预览
+            const updatePreview = () => {
+                const dataURL = this.canvasManager.exportToImage({
+                    format: currentFormat,
+                    width: currentWidth,
+                    height: currentHeight,
+                    quality: currentQuality,
+                    backgroundColor: currentBgColor
+                });
+                preview.src = dataURL;
+            };
+            
+            // 初始预览
+            updatePreview();
+            
+            // 格式选择
+            const formatBtns = modal.querySelectorAll('.format-btn');
+            formatBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    formatBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentFormat = btn.dataset.format;
+                    
+                    // 显示/隐藏JPG选项
+                    const jpgOptions = document.getElementById('jpgOptions');
+                    jpgOptions.style.display = currentFormat === 'jpeg' ? 'block' : 'none';
+                    
+                    if (currentFormat === 'jpeg') {
+                        currentBgColor = document.getElementById('jpgBackground').value;
+                    } else {
+                        currentBgColor = null;
+                    }
+                    
+                    updatePreview();
+                });
+            });
+            
+            // 尺寸设置
+            const widthInput = document.getElementById('exportWidth');
+            const heightInput = document.getElementById('exportHeight');
+            
+            widthInput.value = currentWidth;
+            heightInput.value = currentHeight;
+            
+            widthInput.addEventListener('input', () => {
+                currentWidth = parseInt(widthInput.value) || currentWidth;
+                updatePreview();
+            });
+            
+            heightInput.addEventListener('input', () => {
+                currentHeight = parseInt(heightInput.value) || currentHeight;
+                updatePreview();
+            });
+            
+            // 清晰度设置
+            const qualityInput = document.getElementById('exportQuality');
+            const qualityValue = document.getElementById('qualityValue');
+            
+            qualityInput.addEventListener('input', () => {
+                currentQuality = parseInt(qualityInput.value) / 100;
+                qualityValue.textContent = qualityInput.value + '%';
+                updatePreview();
+            });
+            
+            // 背景色设置（JPG）
+            const bgColorInput = document.getElementById('jpgBackground');
+            const bgColorText = document.getElementById('jpgBackgroundText');
+            
+            bgColorInput.addEventListener('input', () => {
+                currentBgColor = bgColorInput.value;
+                bgColorText.value = currentBgColor;
+                updatePreview();
+            });
+            
+            bgColorText.addEventListener('input', () => {
+                if (/^#[0-9A-Fa-f]{6}$/.test(bgColorText.value)) {
+                    currentBgColor = bgColorText.value;
+                    bgColorInput.value = currentBgColor;
+                    updatePreview();
+                }
+            });
             
             modal.style.display = 'flex';
             
@@ -274,6 +408,25 @@ class ToolbarManager {
             
             document.getElementById('cancelExport').onclick = () => {
                 modal.style.display = 'none';
+            };
+            
+            // 确认导出
+            document.getElementById('confirmExport').onclick = () => {
+                const dataURL = this.canvasManager.exportToImage({
+                    format: currentFormat,
+                    width: currentWidth,
+                    height: currentHeight,
+                    quality: currentQuality,
+                    backgroundColor: currentBgColor
+                });
+                
+                const link = document.createElement('a');
+                link.href = dataURL;
+                link.download = `海报_${new Date().getTime()}.${currentFormat === 'jpeg' ? 'jpg' : 'png'}`;
+                link.click();
+                
+                modal.style.display = 'none';
+                Utils.showToast('导出成功');
             };
             
             // 点击背景关闭
@@ -287,6 +440,97 @@ class ToolbarManager {
             console.error('Export error:', error);
             Utils.showToast('导出失败，请重试');
         }
+    }
+
+    /**
+     * 组合选中的元素
+     */
+    groupElements() {
+        const selectedIds = Array.from(this.canvasManager.selectedIds);
+        
+        if (selectedIds.length < 2) {
+            Utils.showToast('请至少选择两个元素进行组合');
+            return;
+        }
+        
+        // 获取选中的元素
+        const selectedElements = this.elementManager.elements.filter(el => 
+            selectedIds.includes(el.id)
+        );
+        
+        // 创建组合
+        const group = ElementFactory.createGroup(selectedElements);
+        
+        // 从元素列表中移除原元素
+        this.elementManager.elements = this.elementManager.elements.filter(el => 
+            !selectedIds.includes(el.id)
+        );
+        
+        // 添加组合
+        this.elementManager.add(group);
+        
+        // 更新画布
+        this.canvasManager.setElements(
+            this.elementManager.elements,
+            group.id
+        );
+        
+        // 添加到历史记录
+        this.historyManager.add(this.elementManager.elements, group.id);
+        
+        Utils.showToast('已组合 ' + selectedElements.length + ' 个元素');
+    }
+    
+    /**
+     * 取消组合
+     */
+    ungroupElements() {
+        const selectedIds = Array.from(this.canvasManager.selectedIds);
+        
+        if (selectedIds.length === 0) {
+            Utils.showToast('请先选择要取消组合的元素');
+            return;
+        }
+        
+        let ungroupedCount = 0;
+        const newSelectedIds = new Set();
+        
+        selectedIds.forEach(id => {
+            const element = this.elementManager.getById(id);
+            if (element && element.type === ElementType.GROUP) {
+                // 从元素列表中移除组合
+                this.elementManager.elements = this.elementManager.elements.filter(el => el.id !== id);
+                
+                // 添加子元素
+                if (element.children) {
+                    element.children.forEach(child => {
+                        // 调整子元素位置为绝对位置
+                        const childCopy = { ...child };
+                        childCopy.id = Utils.generateId();
+                        childCopy.zIndex = this.elementManager.getMaxZIndex() + 1;
+                        this.elementManager.elements.push(childCopy);
+                        newSelectedIds.add(childCopy.id);
+                        ungroupedCount++;
+                    });
+                }
+            }
+        });
+        
+        if (ungroupedCount === 0) {
+            Utils.showToast('选中的元素不是组合');
+            return;
+        }
+        
+        // 更新画布
+        this.canvasManager.setElements(
+            this.elementManager.elements,
+            newSelectedIds
+        );
+        
+        // 添加到历史记录
+        this.historyManager.add(this.elementManager.elements, newSelectedIds);
+        
+        Utils.showToast('已取消组合，分离出 ' + ungroupedCount + ' 个元素');
     }
 
     /**

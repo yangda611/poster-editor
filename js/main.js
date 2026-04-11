@@ -11,6 +11,8 @@ class PosterEditor {
         this.canvasManager = null;
         this.propertiesPanel = null;
         this.toolbarManager = null;
+        this.layersPanel = null;
+        this.keyboardManager = null;
         
         // 防抖处理的更新函数
         this.debouncedUpdate = Utils.debounce(this.updateElementFromPanel.bind(this), 100);
@@ -46,6 +48,21 @@ class PosterEditor {
             this.historyManager
         );
         
+        // 初始化图层面板
+        this.layersPanel = new LayersPanel(
+            this.elementManager,
+            this.canvasManager,
+            this.historyManager
+        );
+        
+        // 初始化键盘管理器
+        this.keyboardManager = new KeyboardManager(
+            this.elementManager,
+            this.canvasManager,
+            this.historyManager,
+            this.toolbarManager
+        );
+        
         // 设置回调函数
         this.setupCallbacks();
         
@@ -63,19 +80,29 @@ class PosterEditor {
      */
     setupCallbacks() {
         // 画布选中变化回调
-        this.canvasManager.onSelectionChange = (elementId) => {
-            this.elementManager.setSelected(elementId);
-            const element = this.elementManager.getSelected();
-            this.propertiesPanel.setElement(element);
+        this.canvasManager.onSelectionChange = (selectedIds) => {
+            this.elementManager.selectedIds = new Set(selectedIds);
+            const selected = this.elementManager.getSelected();
+            // 属性面板只显示第一个选中的元素
+            this.propertiesPanel.setElement(selected.length > 0 ? selected[0] : null);
+            // 更新图层面板
+            if (this.layersPanel) {
+                this.layersPanel.refresh();
+            }
             this.updateUI();
         };
 
         // 画布元素变化回调（拖拽、缩放、旋转结束）
-        this.canvasManager.onElementsChange = (elements, selectedId) => {
+        this.canvasManager.onElementsChange = (elements, selectedIds) => {
             this.elementManager.elements = elements;
-            this.elementManager.setSelected(selectedId);
-            this.historyManager.add(elements, selectedId);
-            this.propertiesPanel.setElement(this.elementManager.getSelected());
+            this.elementManager.selectedIds = new Set(selectedIds);
+            this.historyManager.add(elements, selectedIds);
+            const selected = this.elementManager.getSelected();
+            this.propertiesPanel.setElement(selected.length > 0 ? selected[0] : null);
+            // 更新图层面板
+            if (this.layersPanel) {
+                this.layersPanel.refresh();
+            }
             this.updateUI();
         };
 
@@ -94,22 +121,24 @@ class PosterEditor {
      * 从属性面板更新元素
      */
     updateElementFromPanel(property, value) {
-        const element = this.elementManager.getSelected();
-        if (!element) return;
+        const selected = this.elementManager.getSelected();
+        if (selected.length === 0) return;
 
-        // 更新元素属性
-        this.elementManager.update(element.id, { [property]: value });
-        
+        // 更新所有选中元素的属性
+        selected.forEach(element => {
+            this.elementManager.update(element.id, { [property]: value });
+        });
+
         // 重新渲染画布
         this.canvasManager.render();
         this.canvasManager.updateSelectionBox();
-        
+
         // 添加到历史记录
         this.historyManager.add(
             this.elementManager.elements,
-            this.elementManager.selectedId
+            this.elementManager.selectedIds
         );
-        
+
         // 更新元素计数
         this.toolbarManager.updateElementCount();
     }
@@ -118,23 +147,25 @@ class PosterEditor {
      * 处理属性面板操作
      */
     handlePropertyAction(action) {
-        const element = this.elementManager.getSelected();
-        if (!element) return;
+        const selected = this.elementManager.getSelected();
+        if (selected.length === 0 && action !== 'delete') return;
 
         switch (action) {
             case 'bringToFront':
-                this.elementManager.bringToFront(element.id);
+                selected.forEach(el => this.elementManager.bringToFront(el.id));
                 Utils.showToast('已置于顶层');
                 break;
-                
+
             case 'sendToBack':
-                this.elementManager.sendToBack(element.id);
+                selected.forEach(el => this.elementManager.sendToBack(el.id));
                 Utils.showToast('已置于底层');
                 break;
-                
+
             case 'delete':
-                if (confirm('确定要删除这个元素吗？')) {
-                    this.elementManager.remove(element.id);
+                if (confirm('确定要删除选中的元素吗？')) {
+                    const ids = selected.map(el => el.id);
+                    this.elementManager.removeMany(ids);
+                    this.canvasManager.selectedIds.clear();
                     this.canvasManager.setElements(
                         this.elementManager.elements,
                         null
@@ -144,8 +175,26 @@ class PosterEditor {
                     Utils.showToast('元素已删除');
                 }
                 break;
+
+            case 'duplicate':
+                const newIds = new Set();
+                selected.forEach(el => {
+                    const copy = this.elementManager.duplicate(el.id);
+                    if (copy) {
+                        newIds.add(copy.id);
+                    }
+                });
+                if (newIds.size > 0) {
+                    this.canvasManager.setElements(
+                        this.elementManager.elements,
+                        newIds
+                    );
+                    this.historyManager.add(this.elementManager.elements, newIds);
+                    Utils.showToast(`已复制 ${newIds.size} 个元素`);
+                }
+                break;
         }
-        
+
         this.canvasManager.render();
         this.canvasManager.updateSelectionBox();
         this.updateUI();
