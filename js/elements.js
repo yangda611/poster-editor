@@ -3,22 +3,16 @@
  * 定义和创建各种类型的画布元素
  */
 
-// 元素类型枚举
 const ElementType = {
     TEXT: 'text',
     RECT: 'rect',
     CIRCLE: 'circle',
     LINE: 'line',
-    IMAGE: 'image'
+    IMAGE: 'image',
+    GROUP: 'group'
 };
 
-// 元素工厂类
 class ElementFactory {
-    /**
-     * 创建文本元素
-     * @param {Object} options - 配置选项
-     * @returns {Object} 文本元素对象
-     */
     static createText(options = {}) {
         return {
             id: Utils.generateId(),
@@ -29,24 +23,26 @@ class ElementFactory {
             height: options.height ?? 40,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            name: options.name ?? null,
+            locked: false,
+            hidden: false,
             text: options.text ?? '双击编辑文本',
             fontSize: options.fontSize ?? 24,
             fontFamily: options.fontFamily ?? "'Microsoft YaHei', sans-serif",
             fontWeight: options.fontWeight ?? 'normal',
+            fontStyle: options.fontStyle ?? 'normal',
             fillColor: options.fillColor ?? '#333333',
             strokeColor: options.strokeColor ?? 'transparent',
             strokeWidth: 0,
             opacity: 1,
             textAlign: 'left',
-            lineHeight: 1.2
+            lineHeight: 1.4,
+            letterSpacing: 0,
+            textShadow: null,
+            textDecoration: 'none'
         };
     }
 
-    /**
-     * 创建矩形元素
-     * @param {Object} options - 配置选项
-     * @returns {Object} 矩形元素对象
-     */
     static createRect(options = {}) {
         return {
             id: Utils.generateId(),
@@ -57,19 +53,18 @@ class ElementFactory {
             height: options.height ?? 100,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            name: options.name ?? null,
+            locked: false,
+            hidden: false,
             fillColor: options.fillColor ?? '#4a90d9',
             strokeColor: options.strokeColor ?? '#357abd',
             strokeWidth: 2,
             opacity: 1,
-            borderRadius: 0
+            borderRadius: 0,
+            shadow: null
         };
     }
 
-    /**
-     * 创建圆形元素
-     * @param {Object} options - 配置选项
-     * @returns {Object} 圆形元素对象
-     */
     static createCircle(options = {}) {
         return {
             id: Utils.generateId(),
@@ -80,18 +75,17 @@ class ElementFactory {
             height: options.height ?? 120,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            name: options.name ?? null,
+            locked: false,
+            hidden: false,
             fillColor: options.fillColor ?? '#e74c3c',
             strokeColor: options.strokeColor ?? '#c0392b',
             strokeWidth: 2,
-            opacity: 1
+            opacity: 1,
+            shadow: null
         };
     }
 
-    /**
-     * 创建线条元素
-     * @param {Object} options - 配置选项
-     * @returns {Object} 线条元素对象
-     */
     static createLine(options = {}) {
         return {
             id: Utils.generateId(),
@@ -102,20 +96,17 @@ class ElementFactory {
             height: options.height ?? 2,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            name: options.name ?? null,
+            locked: false,
+            hidden: false,
             fillColor: 'transparent',
             strokeColor: options.strokeColor ?? '#333333',
             strokeWidth: options.strokeWidth ?? 4,
             opacity: 1,
-            lineStyle: 'solid' // solid, dashed, dotted
+            lineStyle: 'solid'
         };
     }
 
-    /**
-     * 创建图片元素
-     * @param {string} src - 图片数据源
-     * @param {Object} options - 配置选项
-     * @returns {Object} 图片元素对象
-     */
     static createImage(src, options = {}) {
         return {
             id: Utils.generateId(),
@@ -126,21 +117,49 @@ class ElementFactory {
             height: options.height ?? 200,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            name: options.name ?? null,
+            locked: false,
+            hidden: false,
             src: src,
             fillColor: 'transparent',
             strokeColor: options.strokeColor ?? 'transparent',
             strokeWidth: 0,
             opacity: 1,
-            objectFit: 'cover' // cover, contain, fill
+            objectFit: 'cover',
+            borderRadius: 0,
+            flipX: false,
+            flipY: false,
+            filter: 'none',
+            crop: null
         };
     }
 
-    /**
-     * 根据类型创建元素
-     * @param {string} type - 元素类型
-     * @param {Object} options - 配置选项
-     * @returns {Object|null} 元素对象
-     */
+    static createGroup(children, options = {}) {
+        const bounds = GroupManager.calculateBounds(children);
+        
+        return {
+            id: Utils.generateId(),
+            type: ElementType.GROUP,
+            x: bounds.x,
+            y: bounds.y,
+            width: bounds.width,
+            height: bounds.height,
+            rotation: 0,
+            zIndex: options.zIndex ?? 0,
+            name: options.name ?? '组合',
+            locked: false,
+            hidden: false,
+            children: children.map(child => ({
+                ...child,
+                relativeX: child.x - bounds.x,
+                relativeY: child.y - bounds.y,
+                relativeWidth: child.width / bounds.width,
+                relativeHeight: child.height / bounds.height
+            })),
+            opacity: 1
+        };
+    }
+
     static create(type, options = {}) {
         switch (type) {
             case ElementType.TEXT:
@@ -158,25 +177,112 @@ class ElementFactory {
     }
 }
 
-// 元素渲染器类
+class GroupManager {
+    static calculateBounds(elements) {
+        if (!elements || elements.length === 0) {
+            return { x: 0, y: 0, width: 0, height: 0 };
+        }
+        
+        let minX = Infinity, minY = Infinity;
+        let maxX = -Infinity, maxY = -Infinity;
+        
+        elements.forEach(el => {
+            minX = Math.min(minX, el.x);
+            minY = Math.min(minY, el.y);
+            maxX = Math.max(maxX, el.x + el.width);
+            maxY = Math.max(maxY, el.y + el.height);
+        });
+        
+        return {
+            x: minX,
+            y: minY,
+            width: maxX - minX,
+            height: maxY - minY
+        };
+    }
+
+    static groupElements(elementManager, ids) {
+        if (!ids || ids.length < 2) {
+            Utils.showToast('请至少选择两个元素进行组合');
+            return null;
+        }
+        
+        const elements = ids.map(id => elementManager.get(id)).filter(el => el);
+        
+        if (elements.length < 2) {
+            Utils.showToast('请至少选择两个元素进行组合');
+            return null;
+        }
+        
+        const maxZIndex = Math.max(...elements.map(el => el.zIndex));
+        const group = ElementFactory.createGroup(elements, { zIndex: maxZIndex + 1 });
+        
+        ids.forEach(id => elementManager.remove(id));
+        elementManager.add(group);
+        
+        return group;
+    }
+
+    static ungroupElement(elementManager, groupId) {
+        const group = elementManager.get(groupId);
+        if (!group || group.type !== ElementType.GROUP) {
+            Utils.showToast('请选择一个组合元素');
+            return [];
+        }
+        
+        const children = [];
+        const baseZIndex = group.zIndex;
+        
+        group.children.forEach((childData, index) => {
+            const child = { ...childData };
+            delete child.relativeX;
+            delete child.relativeY;
+            delete child.relativeWidth;
+            delete child.relativeHeight;
+            
+            const scaleX = group.width / (childData.width / childData.relativeWidth);
+            const scaleY = group.height / (childData.height / childData.relativeHeight);
+            
+            child.x = group.x + childData.relativeX * (group.width / (childData.width / childData.relativeWidth));
+            child.y = group.y + childData.relativeY * (group.height / (childData.height / childData.relativeHeight));
+            child.width = childData.relativeWidth * group.width;
+            child.height = childData.relativeHeight * group.height;
+            child.zIndex = baseZIndex + index;
+            child.rotation = (group.rotation || 0) + (child.rotation || 0);
+            
+            children.push(child);
+            elementManager.add(child);
+        });
+        
+        elementManager.remove(groupId);
+        
+        return children;
+    }
+
+    static updateGroupChildren(group) {
+        if (!group || group.type !== ElementType.GROUP) return;
+        
+        group.children.forEach(childData => {
+            childData.x = group.x + childData.relativeX * group.width;
+            childData.y = group.y + childData.relativeY * group.height;
+            childData.width = childData.relativeWidth * group.width;
+            childData.height = childData.relativeHeight * group.height;
+        });
+    }
+}
+
 class ElementRenderer {
     constructor(ctx) {
         this.ctx = ctx;
     }
 
-    /**
-     * 渲染单个元素
-     * @param {Object} element - 元素对象
-     */
     render(element) {
-        if (!element) return;
+        if (!element || element.hidden) return;
 
         this.ctx.save();
 
-        // 应用透明度
         this.ctx.globalAlpha = element.opacity ?? 1;
 
-        // 移动到元素中心并旋转
         const centerX = element.x + element.width / 2;
         const centerY = element.y + element.height / 2;
         
@@ -184,7 +290,6 @@ class ElementRenderer {
         this.ctx.rotate(Utils.toRadians(element.rotation ?? 0));
         this.ctx.translate(-centerX, -centerY);
 
-        // 根据类型渲染
         switch (element.type) {
             case ElementType.TEXT:
                 this.renderText(element);
@@ -201,23 +306,30 @@ class ElementRenderer {
             case ElementType.IMAGE:
                 this.renderImage(element);
                 break;
+            case ElementType.GROUP:
+                this.renderGroup(element);
+                break;
         }
 
         this.ctx.restore();
     }
 
-    /**
-     * 渲染文本元素
-     * @param {Object} element - 文本元素
-     */
     renderText(element) {
-        this.ctx.font = `${element.fontWeight} ${element.fontSize}px ${element.fontFamily}`;
+        this.ctx.font = `${element.fontStyle || 'normal'} ${element.fontWeight} ${element.fontSize}px ${element.fontFamily}`;
         this.ctx.fillStyle = element.fillColor;
-        this.ctx.textAlign = element.textAlign;
+        this.ctx.textAlign = element.textAlign || 'left';
         this.ctx.textBaseline = 'top';
 
+        if (element.textShadow) {
+            this.ctx.shadowColor = element.textShadow.color || 'rgba(0,0,0,0.5)';
+            this.ctx.shadowBlur = element.textShadow.blur || 4;
+            this.ctx.shadowOffsetX = element.textShadow.offsetX || 2;
+            this.ctx.shadowOffsetY = element.textShadow.offsetY || 2;
+        }
+
         const lines = element.text.split('\n');
-        const lineHeight = element.fontSize * (element.lineHeight ?? 1.2);
+        const lineHeight = element.fontSize * (element.lineHeight ?? 1.4);
+        const letterSpacing = element.letterSpacing || 0;
         
         lines.forEach((line, index) => {
             let x = element.x;
@@ -227,48 +339,71 @@ class ElementRenderer {
                 x = element.x + element.width;
             }
             
-            this.ctx.fillText(
-                line,
-                x,
-                element.y + index * lineHeight
-            );
+            if (letterSpacing > 0) {
+                this.renderTextWithSpacing(line, x, element.y + index * lineHeight, letterSpacing);
+            } else {
+                this.ctx.fillText(line, x, element.y + index * lineHeight);
+            }
         });
+
+        this.ctx.shadowColor = 'transparent';
+        this.ctx.shadowBlur = 0;
+        this.ctx.shadowOffsetX = 0;
+        this.ctx.shadowOffsetY = 0;
+
+        if (element.strokeWidth > 0 && element.strokeColor !== 'transparent') {
+            this.ctx.strokeStyle = element.strokeColor;
+            this.ctx.lineWidth = element.strokeWidth;
+            this.ctx.strokeText(element.text, element.x, element.y);
+        }
+
+        if (element.textDecoration === 'underline') {
+            const textWidth = this.ctx.measureText(element.text).width;
+            this.ctx.beginPath();
+            this.ctx.moveTo(element.x, element.y + element.fontSize + 2);
+            this.ctx.lineTo(element.x + textWidth, element.y + element.fontSize + 2);
+            this.ctx.strokeStyle = element.fillColor;
+            this.ctx.lineWidth = 1;
+            this.ctx.stroke();
+        }
     }
 
-    /**
-     * 渲染矩形元素
-     * @param {Object} element - 矩形元素
-     */
+    renderTextWithSpacing(text, x, y, spacing) {
+        let currentX = x;
+        for (let i = 0; i < text.length; i++) {
+            this.ctx.fillText(text[i], currentX, y);
+            currentX += this.ctx.measureText(text[i]).width + spacing;
+        }
+    }
+
     renderRect(element) {
-        // 填充
+        if (element.shadow) {
+            this.ctx.shadowColor = element.shadow.color || 'rgba(0,0,0,0.3)';
+            this.ctx.shadowBlur = element.shadow.blur || 10;
+            this.ctx.shadowOffsetX = element.shadow.offsetX || 5;
+            this.ctx.shadowOffsetY = element.shadow.offsetY || 5;
+        }
+
         if (element.fillColor && element.fillColor !== 'transparent') {
             this.ctx.fillStyle = element.fillColor;
             if (element.borderRadius > 0) {
-                this.roundRect(
-                    element.x,
-                    element.y,
-                    element.width,
-                    element.height,
-                    element.borderRadius
-                );
+                this.roundRect(element.x, element.y, element.width, element.height, element.borderRadius);
                 this.ctx.fill();
             } else {
                 this.ctx.fillRect(element.x, element.y, element.width, element.height);
             }
         }
 
-        // 描边
+        this.ctx.shadowColor = 'transparent';
+        this.ctx.shadowBlur = 0;
+        this.ctx.shadowOffsetX = 0;
+        this.ctx.shadowOffsetY = 0;
+
         if (element.strokeWidth > 0 && element.strokeColor !== 'transparent') {
             this.ctx.strokeStyle = element.strokeColor;
             this.ctx.lineWidth = element.strokeWidth;
             if (element.borderRadius > 0) {
-                this.roundRect(
-                    element.x,
-                    element.y,
-                    element.width,
-                    element.height,
-                    element.borderRadius
-                );
+                this.roundRect(element.x, element.y, element.width, element.height, element.borderRadius);
                 this.ctx.stroke();
             } else {
                 this.ctx.strokeRect(element.x, element.y, element.width, element.height);
@@ -276,26 +411,29 @@ class ElementRenderer {
         }
     }
 
-    /**
-     * 渲染圆形元素
-     * @param {Object} element - 圆形元素
-     */
     renderCircle(element) {
         const centerX = element.x + element.width / 2;
         const centerY = element.y + element.height / 2;
         const radiusX = element.width / 2;
         const radiusY = element.height / 2;
 
+        if (element.shadow) {
+            this.ctx.shadowColor = element.shadow.color || 'rgba(0,0,0,0.3)';
+            this.ctx.shadowBlur = element.shadow.blur || 10;
+            this.ctx.shadowOffsetX = element.shadow.offsetX || 5;
+            this.ctx.shadowOffsetY = element.shadow.offsetY || 5;
+        }
+
         this.ctx.beginPath();
         this.ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, 2 * Math.PI);
 
-        // 填充
         if (element.fillColor && element.fillColor !== 'transparent') {
             this.ctx.fillStyle = element.fillColor;
             this.ctx.fill();
         }
 
-        // 描边
+        this.ctx.shadowColor = 'transparent';
+
         if (element.strokeWidth > 0 && element.strokeColor !== 'transparent') {
             this.ctx.strokeStyle = element.strokeColor;
             this.ctx.lineWidth = element.strokeWidth;
@@ -303,10 +441,6 @@ class ElementRenderer {
         }
     }
 
-    /**
-     * 渲染线条元素
-     * @param {Object} element - 线条元素
-     */
     renderLine(element) {
         if (element.strokeWidth <= 0) return;
 
@@ -317,7 +451,6 @@ class ElementRenderer {
         this.ctx.strokeStyle = element.strokeColor;
         this.ctx.lineWidth = element.strokeWidth;
         
-        // 线条样式
         if (element.lineStyle === 'dashed') {
             this.ctx.setLineDash([10, 5]);
         } else if (element.lineStyle === 'dotted') {
@@ -328,14 +461,29 @@ class ElementRenderer {
         this.ctx.setLineDash([]);
     }
 
-    /**
-     * 渲染图片元素
-     * @param {Object} element - 图片元素
-     */
     renderImage(element) {
         if (!element.imageObj) return;
 
-        // 绘制图片
+        this.ctx.save();
+
+        const centerX = element.x + element.width / 2;
+        const centerY = element.y + element.height / 2;
+
+        if (element.flipX || element.flipY) {
+            this.ctx.translate(centerX, centerY);
+            this.ctx.scale(element.flipX ? -1 : 1, element.flipY ? -1 : 1);
+            this.ctx.translate(-centerX, -centerY);
+        }
+
+        if (element.filter && element.filter !== 'none') {
+            this.ctx.filter = element.filter;
+        }
+
+        if (element.borderRadius > 0) {
+            this.roundRect(element.x, element.y, element.width, element.height, element.borderRadius);
+            this.ctx.clip();
+        }
+
         this.ctx.drawImage(
             element.imageObj,
             element.x,
@@ -344,22 +492,37 @@ class ElementRenderer {
             element.height
         );
 
-        // 描边
+        this.ctx.filter = 'none';
+        this.ctx.restore();
+
         if (element.strokeWidth > 0 && element.strokeColor !== 'transparent') {
             this.ctx.strokeStyle = element.strokeColor;
             this.ctx.lineWidth = element.strokeWidth;
-            this.ctx.strokeRect(element.x, element.y, element.width, element.height);
+            if (element.borderRadius > 0) {
+                this.roundRect(element.x, element.y, element.width, element.height, element.borderRadius);
+                this.ctx.stroke();
+            } else {
+                this.ctx.strokeRect(element.x, element.y, element.width, element.height);
+            }
         }
     }
 
-    /**
-     * 绘制圆角矩形路径
-     * @param {number} x - X坐标
-     * @param {number} y - Y坐标
-     * @param {number} width - 宽度
-     * @param {number} height - 高度
-     * @param {number} radius - 圆角半径
-     */
+    renderGroup(element) {
+        if (!element.children || element.children.length === 0) return;
+
+        element.children.forEach(childData => {
+            const child = { ...childData };
+            child.x = element.x + childData.relativeX * element.width;
+            child.y = element.y + childData.relativeY * element.height;
+            child.width = childData.relativeWidth * element.width;
+            child.height = childData.relativeHeight * element.height;
+            child.rotation = (element.rotation || 0) + (child.rotation || 0);
+            child.opacity = (element.opacity ?? 1) * (child.opacity ?? 1);
+            
+            this.render(child);
+        });
+    }
+
     roundRect(x, y, width, height, radius) {
         const r = Math.min(radius, width / 2, height / 2);
         this.ctx.beginPath();
@@ -376,33 +539,26 @@ class ElementRenderer {
     }
 }
 
-// 元素管理器类
 class ElementManager {
     constructor() {
         this.elements = [];
         this.selectedId = null;
+        this.selectedIds = new Set();
         this.imagesCache = new Map();
+        this.clipboard = null;
     }
 
-    /**
-     * 添加元素
-     * @param {Object} element - 元素对象
-     * @returns {Object} 添加的元素
-     */
     add(element) {
         if (!element) return null;
         
-        // 设置zIndex为当前最大+1
         element.zIndex = this.getMaxZIndex() + 1;
         this.elements.push(element);
+        
+        document.dispatchEvent(new CustomEvent('element:added', { detail: element }));
+        
         return element;
     }
 
-    /**
-     * 删除元素
-     * @param {string} id - 元素ID
-     * @returns {boolean} 是否成功删除
-     */
     remove(id) {
         const index = this.elements.findIndex(e => e.id === id);
         if (index === -1) return false;
@@ -411,77 +567,51 @@ class ElementManager {
         if (this.selectedId === id) {
             this.selectedId = null;
         }
+        this.selectedIds.delete(id);
+        
+        document.dispatchEvent(new CustomEvent('element:removed', { detail: { id } }));
+        
         return true;
     }
 
-    /**
-     * 获取元素
-     * @param {string} id - 元素ID
-     * @returns {Object|null} 元素对象
-     */
     get(id) {
         return this.elements.find(e => e.id === id) || null;
     }
 
-    /**
-     * 获取所有元素（按zIndex排序）
-     * @returns {Array} 元素数组
-     */
     getAll() {
         return [...this.elements].sort((a, b) => a.zIndex - b.zIndex);
     }
 
-    /**
-     * 获取选中元素
-     * @returns {Object|null} 选中的元素
-     */
     getSelected() {
         return this.selectedId ? this.get(this.selectedId) : null;
     }
 
-    /**
-     * 设置选中元素
-     * @param {string|null} id - 元素ID
-     */
     setSelected(id) {
         this.selectedId = id;
     }
 
-    /**
-     * 更新元素属性
-     * @param {string} id - 元素ID
-     * @param {Object} props - 要更新的属性
-     * @returns {boolean} 是否成功更新
-     */
     update(id, props) {
         const element = this.get(id);
         if (!element) return false;
         
         Object.assign(element, props);
+        
+        document.dispatchEvent(new CustomEvent('element:updated', { detail: element }));
+        
         return true;
     }
 
-    /**
-     * 清空所有元素
-     */
     clear() {
         this.elements = [];
         this.selectedId = null;
+        this.selectedIds.clear();
     }
 
-    /**
-     * 获取最大zIndex
-     * @returns {number}
-     */
     getMaxZIndex() {
         if (this.elements.length === 0) return 0;
         return Math.max(...this.elements.map(e => e.zIndex));
     }
 
-    /**
-     * 将元素移到顶层
-     * @param {string} id - 元素ID
-     */
     bringToFront(id) {
         const element = this.get(id);
         if (!element) return;
@@ -489,10 +619,6 @@ class ElementManager {
         element.zIndex = this.getMaxZIndex() + 1;
     }
 
-    /**
-     * 将元素移到底层
-     * @param {string} id - 元素ID
-     */
     sendToBack(id) {
         const element = this.get(id);
         if (!element) return;
@@ -501,15 +627,10 @@ class ElementManager {
         element.zIndex = minZ - 1;
     }
 
-    /**
-     * 根据坐标获取元素（从顶层开始）
-     * @param {number} x - X坐标
-     * @param {number} y - Y坐标
-     * @returns {Object|null} 元素对象
-     */
     getElementAt(x, y) {
         const sorted = this.getAll().reverse();
         for (const element of sorted) {
+            if (element.hidden) continue;
             if (Utils.isPointInRotatedRect(x, y, element)) {
                 return element;
             }
@@ -517,11 +638,6 @@ class ElementManager {
         return null;
     }
 
-    /**
-     * 加载图片到缓存
-     * @param {Object} element - 图片元素
-     * @returns {Promise<boolean>}
-     */
     async loadImage(element) {
         if (element.type !== ElementType.IMAGE || !element.src) return false;
         
@@ -541,19 +657,107 @@ class ElementManager {
         }
     }
 
-    /**
-     * 从数据恢复元素
-     * @param {Array} data - 元素数据数组
-     */
     restore(data) {
         this.elements = Utils.deepClone(data);
         this.selectedId = null;
+        this.selectedIds.clear();
         
-        // 重新加载所有图片
         this.elements.forEach(element => {
             if (element.type === ElementType.IMAGE && element.src) {
                 this.loadImage(element);
             }
         });
+    }
+
+    copySelected() {
+        const selected = this.getSelected();
+        if (!selected) return null;
+        
+        this.clipboard = Utils.deepClone(selected);
+        return this.clipboard;
+    }
+
+    copyMultiple(ids) {
+        if (!ids || ids.length === 0) return null;
+        
+        const elements = ids.map(id => this.get(id)).filter(el => el);
+        if (elements.length === 0) return null;
+        
+        this.clipboard = Utils.deepClone(elements);
+        return this.clipboard;
+    }
+
+    paste(offset = 20) {
+        if (!this.clipboard) return [];
+        
+        const pasted = [];
+        
+        if (Array.isArray(this.clipboard)) {
+            this.clipboard.forEach(item => {
+                const clone = Utils.deepClone(item);
+                clone.id = Utils.generateId();
+                clone.x += offset;
+                clone.y += offset;
+                clone.zIndex = this.getMaxZIndex() + 1;
+                clone.name = (clone.name || '元素') + ' (副本)';
+                
+                this.elements.push(clone);
+                pasted.push(clone);
+                
+                if (clone.type === ElementType.IMAGE && clone.src) {
+                    this.loadImage(clone);
+                }
+            });
+        } else {
+            const clone = Utils.deepClone(this.clipboard);
+            clone.id = Utils.generateId();
+            clone.x += offset;
+            clone.y += offset;
+            clone.zIndex = this.getMaxZIndex() + 1;
+            clone.name = (clone.name || '元素') + ' (副本)';
+            
+            this.elements.push(clone);
+            pasted.push(clone);
+            
+            if (clone.type === ElementType.IMAGE && clone.src) {
+                this.loadImage(clone);
+            }
+        }
+        
+        return pasted;
+    }
+
+    deleteSelected() {
+        if (this.selectedIds.size > 0) {
+            this.selectedIds.forEach(id => this.remove(id));
+            this.selectedIds.clear();
+            return true;
+        }
+        
+        if (this.selectedId) {
+            return this.remove(this.selectedId);
+        }
+        
+        return false;
+    }
+
+    duplicate(id) {
+        const element = this.get(id);
+        if (!element) return null;
+        
+        const clone = Utils.deepClone(element);
+        clone.id = Utils.generateId();
+        clone.x += 20;
+        clone.y += 20;
+        clone.zIndex = this.getMaxZIndex() + 1;
+        clone.name = (element.name || '元素') + ' (副本)';
+        
+        this.elements.push(clone);
+        
+        if (clone.type === ElementType.IMAGE && clone.src) {
+            this.loadImage(clone);
+        }
+        
+        return clone;
     }
 }

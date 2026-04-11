@@ -1,6 +1,6 @@
 /**
  * 属性面板模块
- * 管理右侧属性面板的显示和交互
+ * 管理右侧属性面板的显示和交互，支持文本和图片增强属性
  */
 
 class PropertiesPanel {
@@ -8,11 +8,20 @@ class PropertiesPanel {
         this.elementManager = elementManager;
         this.currentElement = null;
         
-        // DOM 元素引用
         this.emptyState = document.getElementById('emptyState');
         this.propertiesContent = document.getElementById('propertiesContent');
         
-        // 表单元素引用
+        this.inputs = {};
+        
+        this.init();
+    }
+
+    init() {
+        this.cacheInputs();
+        this.bindEvents();
+    }
+
+    cacheInputs() {
         this.inputs = {
             textContent: document.getElementById('textContent'),
             x: document.getElementById('propX'),
@@ -24,69 +33,70 @@ class PropertiesPanel {
             fontFamily: document.getElementById('fontFamily'),
             fontSize: document.getElementById('fontSize'),
             fontWeight: document.getElementById('fontWeight'),
+            fontStyle: document.getElementById('fontStyle'),
             fillColor: document.getElementById('fillColor'),
             fillColorText: document.getElementById('fillColorText'),
             strokeColor: document.getElementById('strokeColor'),
             strokeColorText: document.getElementById('strokeColorText'),
             strokeWidth: document.getElementById('strokeWidth'),
-            opacity: document.getElementById('opacity')
+            opacity: document.getElementById('opacity'),
+            textAlign: document.getElementById('textAlign'),
+            lineHeight: document.getElementById('lineHeight'),
+            letterSpacing: document.getElementById('letterSpacing'),
+            textDecoration: document.getElementById('textDecoration'),
+            textShadowColor: document.getElementById('textShadowColor'),
+            textShadowBlur: document.getElementById('textShadowBlur'),
+            textShadowOffsetX: document.getElementById('textShadowOffsetX'),
+            textShadowOffsetY: document.getElementById('textShadowOffsetY'),
+            borderRadius: document.getElementById('borderRadius'),
+            flipX: document.getElementById('flipX'),
+            flipY: document.getElementById('flipY'),
+            imageFilter: document.getElementById('imageFilter')
         };
-        
-        this.init();
     }
 
-    init() {
-        this.bindEvents();
-    }
-
-    /**
-     * 绑定事件
-     */
     bindEvents() {
-        // 文本内容
-        this.bindInput(this.inputs.textContent, 'text');
+        this.bindInput('textContent', 'text');
         
-        // 位置和尺寸
-        this.bindInput(this.inputs.x, 'x', true);
-        this.bindInput(this.inputs.y, 'y', true);
-        this.bindInput(this.inputs.width, 'width', true);
-        this.bindInput(this.inputs.height, 'height', true);
-        this.bindInput(this.inputs.rotation, 'rotation', true);
-        this.bindInput(this.inputs.zIndex, 'zIndex', true);
+        this.bindInput('x', 'x', true);
+        this.bindInput('y', 'y', true);
+        this.bindInput('width', 'width', true);
+        this.bindInput('height', 'height', true);
+        this.bindInput('rotation', 'rotation', true);
+        this.bindInput('zIndex', 'zIndex', true);
         
-        // 字体设置
-        this.bindInput(this.inputs.fontFamily, 'fontFamily');
-        this.bindInput(this.inputs.fontSize, 'fontSize', true);
-        this.bindInput(this.inputs.fontWeight, 'fontWeight');
+        this.bindInput('fontFamily', 'fontFamily');
+        this.bindInput('fontSize', 'fontSize', true);
+        this.bindInput('fontWeight', 'fontWeight');
+        this.bindInput('fontStyle', 'fontStyle');
+        this.bindInput('textAlign', 'textAlign');
+        this.bindInput('lineHeight', 'lineHeight', true);
+        this.bindInput('letterSpacing', 'letterSpacing', true);
+        this.bindInput('textDecoration', 'textDecoration');
         
-        // 颜色
         this.bindColorInput(this.inputs.fillColor, this.inputs.fillColorText, 'fillColor');
         this.bindColorInput(this.inputs.strokeColor, this.inputs.strokeColorText, 'strokeColor');
         
-        // 描边宽度
-        this.bindInput(this.inputs.strokeWidth, 'strokeWidth', true);
+        this.bindInput('strokeWidth', 'strokeWidth', true);
         
-        // 透明度
         this.bindOpacityInput();
         
-        // 操作按钮
-        document.getElementById('bringToFront').addEventListener('click', () => {
-            this.onAction('bringToFront');
-        });
+        this.bindTextShadowInputs();
         
-        document.getElementById('sendToBack').addEventListener('click', () => {
-            this.onAction('sendToBack');
-        });
+        this.bindInput('borderRadius', 'borderRadius', true);
         
-        document.getElementById('deleteElement').addEventListener('click', () => {
-            this.onAction('delete');
-        });
+        this.bindFlipInputs();
+        
+        this.bindInput('imageFilter', 'filter');
+        
+        this.bindActionButtons();
     }
 
-    /**
-     * 绑定输入框事件
-     */
-    bindInput(input, property, isNumber = false) {
+    bindInput(inputIdOrElement, property, isNumber = false) {
+        const input = typeof inputIdOrElement === 'string' 
+            ? document.getElementById(inputIdOrElement) 
+            : inputIdOrElement;
+        
         if (!input) return;
         
         input.addEventListener('input', (e) => {
@@ -100,15 +110,23 @@ class PropertiesPanel {
             this.currentElement[property] = value;
             this.onPropertyChange(property, value);
         });
+        
+        input.addEventListener('change', (e) => {
+            if (!this.currentElement) return;
+            
+            let value = e.target.value;
+            if (isNumber) {
+                value = parseFloat(value) || 0;
+            }
+            
+            this.currentElement[property] = value;
+            this.onPropertyChange(property, value);
+        });
     }
 
-    /**
-     * 绑定颜色输入框
-     */
     bindColorInput(colorInput, textInput, property) {
         if (!colorInput || !textInput) return;
         
-        // 颜色选择器变化
         colorInput.addEventListener('input', (e) => {
             if (!this.currentElement) return;
             const value = e.target.value;
@@ -117,12 +135,10 @@ class PropertiesPanel {
             this.onPropertyChange(property, value);
         });
         
-        // 文本输入框变化
         textInput.addEventListener('input', (e) => {
             if (!this.currentElement) return;
             let value = e.target.value;
             
-            // 验证颜色格式
             if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
                 colorInput.value = value;
                 this.currentElement[property] = value;
@@ -131,9 +147,6 @@ class PropertiesPanel {
         });
     }
 
-    /**
-     * 绑定透明度滑块
-     */
     bindOpacityInput() {
         const opacityInput = this.inputs.opacity;
         const opacityValue = document.getElementById('opacityValue');
@@ -149,17 +162,89 @@ class PropertiesPanel {
         });
     }
 
-    /**
-     * 设置当前选中的元素
-     */
+    bindTextShadowInputs() {
+        const shadowInputs = ['textShadowColor', 'textShadowBlur', 'textShadowOffsetX', 'textShadowOffsetY'];
+        
+        shadowInputs.forEach(inputId => {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            
+            input.addEventListener('input', () => {
+                this.updateTextShadow();
+            });
+            
+            input.addEventListener('change', () => {
+                this.updateTextShadow();
+            });
+        });
+        
+        const enableShadow = document.getElementById('enableTextShadow');
+        if (enableShadow) {
+            enableShadow.addEventListener('change', (e) => {
+                if (!this.currentElement) return;
+                
+                if (e.target.checked) {
+                    this.updateTextShadow();
+                } else {
+                    this.currentElement.textShadow = null;
+                    this.onPropertyChange('textShadow', null);
+                }
+            });
+        }
+    }
+
+    updateTextShadow() {
+        if (!this.currentElement) return;
+        
+        const color = document.getElementById('textShadowColor')?.value || 'rgba(0,0,0,0.5)';
+        const blur = parseInt(document.getElementById('textShadowBlur')?.value) || 4;
+        const offsetX = parseInt(document.getElementById('textShadowOffsetX')?.value) || 2;
+        const offsetY = parseInt(document.getElementById('textShadowOffsetY')?.value) || 2;
+        
+        this.currentElement.textShadow = { color, blur, offsetX, offsetY };
+        this.onPropertyChange('textShadow', this.currentElement.textShadow);
+    }
+
+    bindFlipInputs() {
+        ['flipX', 'flipY'].forEach(prop => {
+            const input = this.inputs[prop];
+            if (!input) return;
+            
+            input.addEventListener('change', (e) => {
+                if (!this.currentElement) return;
+                this.currentElement[prop] = e.target.checked;
+                this.onPropertyChange(prop, e.target.checked);
+            });
+        });
+    }
+
+    bindActionButtons() {
+        document.getElementById('bringToFront')?.addEventListener('click', () => {
+            this.onAction('bringToFront');
+        });
+        
+        document.getElementById('sendToBack')?.addEventListener('click', () => {
+            this.onAction('sendToBack');
+        });
+        
+        document.getElementById('deleteElement')?.addEventListener('click', () => {
+            this.onAction('delete');
+        });
+        
+        document.getElementById('groupElements')?.addEventListener('click', () => {
+            this.onAction('group');
+        });
+        
+        document.getElementById('ungroupElements')?.addEventListener('click', () => {
+            this.onAction('ungroup');
+        });
+    }
+
     setElement(element) {
         this.currentElement = element;
         this.updateUI();
     }
 
-    /**
-     * 更新UI显示
-     */
     updateUI() {
         if (!this.currentElement) {
             this.emptyState.style.display = 'flex';
@@ -172,13 +257,13 @@ class PropertiesPanel {
         
         const el = this.currentElement;
         
-        // 根据元素类型显示/隐藏特定字段
         this.toggleField('textContentGroup', el.type === ElementType.TEXT);
-        this.toggleField('fontFamilyGroup', el.type === ElementType.TEXT);
-        this.toggleField('fontStyleRow', el.type === ElementType.TEXT);
-        this.toggleField('strokeColorRow', el.type !== ElementType.TEXT);
+        this.toggleField('textStyleSection', el.type === ElementType.TEXT);
+        this.toggleField('textShadowGroup', el.type === ElementType.TEXT);
+        this.toggleField('imageStyleSection', el.type === ElementType.IMAGE);
+        this.toggleField('shapeStyleSection', el.type === ElementType.RECT || el.type === ElementType.CIRCLE);
+        this.toggleField('groupActions', el.type === ElementType.GROUP);
         
-        // 填充表单值
         this.setInputValue(this.inputs.textContent, el.text);
         this.setInputValue(this.inputs.x, Math.round(el.x));
         this.setInputValue(this.inputs.y, Math.round(el.y));
@@ -187,11 +272,30 @@ class PropertiesPanel {
         this.setInputValue(this.inputs.rotation, el.rotation || 0);
         this.setInputValue(this.inputs.zIndex, el.zIndex);
         
-        this.setInputValue(this.inputs.fontFamily, el.fontFamily);
-        this.setInputValue(this.inputs.fontSize, el.fontSize);
-        this.setInputValue(this.inputs.fontWeight, el.fontWeight);
+        if (el.type === ElementType.TEXT) {
+            this.setInputValue(this.inputs.fontFamily, el.fontFamily);
+            this.setInputValue(this.inputs.fontSize, el.fontSize);
+            this.setInputValue(this.inputs.fontWeight, el.fontWeight);
+            this.setInputValue(this.inputs.fontStyle, el.fontStyle || 'normal');
+            this.setInputValue(this.inputs.textAlign, el.textAlign || 'left');
+            this.setInputValue(this.inputs.lineHeight, el.lineHeight || 1.4);
+            this.setInputValue(this.inputs.letterSpacing, el.letterSpacing || 0);
+            this.setInputValue(this.inputs.textDecoration, el.textDecoration || 'none');
+            
+            this.updateTextShadowUI(el);
+        }
         
-        // 颜色
+        if (el.type === ElementType.IMAGE) {
+            this.setInputValue(this.inputs.borderRadius, el.borderRadius || 0);
+            this.setInputValue(this.inputs.flipX, el.flipX || false);
+            this.setInputValue(this.inputs.flipY, el.flipY || false);
+            this.setInputValue(this.inputs.imageFilter, el.filter || 'none');
+        }
+        
+        if (el.type === ElementType.RECT) {
+            this.setInputValue(this.inputs.borderRadius, el.borderRadius || 0);
+        }
+        
         const fillColor = el.fillColor || '#000000';
         this.setInputValue(this.inputs.fillColor, fillColor);
         this.setInputValue(this.inputs.fillColorText, fillColor);
@@ -202,24 +306,43 @@ class PropertiesPanel {
         
         this.setInputValue(this.inputs.strokeWidth, el.strokeWidth || 0);
         
-        // 透明度
         const opacity = Math.round((el.opacity || 1) * 100);
         this.setInputValue(this.inputs.opacity, opacity);
-        document.getElementById('opacityValue').textContent = opacity + '%';
+        const opacityValue = document.getElementById('opacityValue');
+        if (opacityValue) opacityValue.textContent = opacity + '%';
     }
 
-    /**
-     * 设置输入框值
-     */
+    updateTextShadowUI(el) {
+        const enableShadow = document.getElementById('enableTextShadow');
+        const shadow = el.textShadow;
+        
+        if (enableShadow) {
+            enableShadow.checked = !!shadow;
+        }
+        
+        if (shadow) {
+            this.setInputValue(this.inputs.textShadowColor, shadow.color || 'rgba(0,0,0,0.5)');
+            this.setInputValue(this.inputs.textShadowBlur, shadow.blur || 4);
+            this.setInputValue(this.inputs.textShadowOffsetX, shadow.offsetX || 2);
+            this.setInputValue(this.inputs.textShadowOffsetY, shadow.offsetY || 2);
+        } else {
+            this.setInputValue(this.inputs.textShadowColor, 'rgba(0,0,0,0.5)');
+            this.setInputValue(this.inputs.textShadowBlur, 4);
+            this.setInputValue(this.inputs.textShadowOffsetX, 2);
+            this.setInputValue(this.inputs.textShadowOffsetY, 2);
+        }
+    }
+
     setInputValue(input, value) {
-        if (input) {
+        if (!input) return;
+        
+        if (input.type === 'checkbox') {
+            input.checked = !!value;
+        } else {
             input.value = value ?? '';
         }
     }
 
-    /**
-     * 显示/隐藏字段
-     */
     toggleField(id, show) {
         const element = document.getElementById(id);
         if (element) {
@@ -227,17 +350,9 @@ class PropertiesPanel {
         }
     }
 
-    /**
-     * 属性变化回调（由主程序设置）
-     */
     onPropertyChange(property, value) {
-        // 由主程序处理
     }
 
-    /**
-     * 操作按钮回调
-     */
     onAction(action) {
-        // 由主程序处理
     }
 }
