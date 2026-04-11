@@ -12,9 +12,11 @@
     --bg-color: #f5f5f5;
     --panel-bg: #ffffff;
     --border-color: #e0e0e0;
+    --border-color-dark: #c0c0c0;
     --text-color: #333333;
     --text-secondary: #666666;
     --text-muted: #999999;
+    --selection-bg: rgba(74, 144, 217, 0.1);
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
     --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
     --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
@@ -22,8 +24,9 @@
     --radius-md: 8px;
     --radius-lg: 12px;
     --header-height: 56px;
-    --panel-width: 260px;
-    --transition: all 0.2s ease;
+    --controls-height: 40px;
+    --panel-width: 280px;
+    --transition: all 0.15s ease;
 }
 
 /* 重置样式 */
@@ -31,6 +34,7 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    user-select: none;
 }
 
 body {
@@ -70,7 +74,7 @@ body {
 .toolbar-center {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
 }
 
 .toolbar-right {
@@ -83,12 +87,12 @@ body {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 16px;
+    padding: 7px 12px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     background: var(--panel-bg);
     color: var(--text-color);
-    font-size: 14px;
+    font-size: 13px;
     cursor: pointer;
     transition: var(--transition);
 }
@@ -127,7 +131,55 @@ body {
     width: 1px;
     height: 24px;
     background: var(--border-color);
-    margin: 0 8px;
+    margin: 0 6px;
+}
+
+/* ========================================
+   画布控制栏
+   ======================================== */
+.canvas-controls {
+    height: var(--controls-height);
+    background: var(--panel-bg);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 16px;
+    z-index: 99;
+}
+
+.control-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.control-btn:hover {
+    background: var(--bg-color);
+    color: var(--text-color);
+}
+
+.control-btn.active {
+    background: var(--selection-bg);
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+#zoomLevel {
+    min-width: 50px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-color);
 }
 
 /* ========================================
@@ -148,12 +200,50 @@ body {
     border-right: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
-    overflow-y: auto;
+    overflow: hidden;
 }
 
 .panel-right {
     border-right: none;
     border-left: 1px solid var(--border-color);
+}
+
+.panel-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.panel-tab {
+    flex: 1;
+    padding: 12px 16px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    border-bottom: 2px solid transparent;
+}
+
+.panel-tab:hover {
+    color: var(--text-color);
+    background: var(--bg-color);
+}
+
+.panel-tab.active {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+}
+
+.panel-tab-content {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.panel-tab-content.active {
+    display: block;
 }
 
 .panel-section {
@@ -166,7 +256,7 @@ body {
 }
 
 .panel-title {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
     text-transform: uppercase;
@@ -241,6 +331,153 @@ body {
 }
 
 /* ========================================
+   图层面板
+   ======================================== */
+.layer-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.layer-action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--panel-bg);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.layer-action-btn:hover {
+    background: var(--bg-color);
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.layer-action-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.layers-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+}
+
+.layer-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    margin: 2px 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    gap: 8px;
+    position: relative;
+}
+
+.layer-item:hover {
+    background: var(--bg-color);
+}
+
+.layer-item.selected {
+    background: var(--selection-bg);
+    outline: 1px solid var(--primary-color);
+}
+
+.layer-item.dragging {
+    opacity: 0.5;
+    background: var(--primary-color);
+    color: white;
+}
+
+.layer-item.hidden {
+    opacity: 0.5;
+}
+
+.layer-item.locked {
+    opacity: 0.7;
+}
+
+.layer-drag-handle {
+    cursor: grab;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+}
+
+.layer-item.dragging .layer-drag-handle {
+    cursor: grabbing;
+}
+
+.layer-visibility-btn,
+.layer-lock-btn {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-radius: 4px;
+    transition: var(--transition);
+}
+
+.layer-visibility-btn:hover,
+.layer-lock-btn:hover {
+    background: var(--border-color);
+    color: var(--text-color);
+}
+
+.layer-visibility-btn.active {
+    color: var(--primary-color);
+}
+
+.layer-lock-btn.active {
+    color: var(--danger-color);
+}
+
+.layer-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-color);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+.layer-name {
+    flex: 1;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.layer-name-input {
+    flex: 1;
+    font-size: 13px;
+    padding: 2px 6px;
+    border: 1px solid var(--primary-color);
+    border-radius: 4px;
+    outline: none;
+    background: white;
+}
+
+/* ========================================
    画布区域
    ======================================== */
 .canvas-wrapper {
@@ -258,18 +495,89 @@ body {
     background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
     background-color: #f0f0f0;
     position: relative;
-    overflow: auto;
+    overflow: hidden;
+}
+
+.canvas-wrapper.panning {
+    cursor: grab;
+}
+
+.canvas-wrapper.panning:active {
+    cursor: grabbing;
+}
+
+/* 标尺 */
+.ruler {
+    position: absolute;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    z-index: 50;
+    overflow: hidden;
+}
+
+.ruler-h {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 20px;
+    border-left: none;
+    border-right: none;
+}
+
+.ruler-v {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 20px;
+    border-top: none;
+    border-bottom: none;
+}
+
+.ruler.hidden {
+    display: none;
+}
+
+.ruler-origin {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    background: var(--panel-bg);
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    z-index: 51;
+}
+
+/* 网格 */
+.canvas-grid {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+    background-size: 20px 20px;
+    display: none;
+}
+
+.canvas-grid.visible {
+    display: block;
 }
 
 .canvas-container {
     position: relative;
     box-shadow: var(--shadow-lg);
     background: white;
+    transform-origin: center center;
 }
 
 #editorCanvas {
     display: block;
-    cursor: crosshair;
 }
 
 .canvas-info {
@@ -281,10 +589,15 @@ body {
     gap: 20px;
     font-size: 12px;
     color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.95);
     padding: 6px 16px;
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-sm);
+}
+
+#selectionInfo {
+    color: var(--primary-color);
+    font-weight: 500;
 }
 
 /* ========================================
@@ -295,6 +608,8 @@ body {
     border: 2px solid var(--primary-color);
     pointer-events: none;
     z-index: 10;
+    outline: 1px dashed rgba(255, 255, 255, 0.5);
+    outline-offset: -3px;
 }
 
 .resize-handle {
@@ -303,9 +618,15 @@ body {
     height: 10px;
     background: white;
     border: 2px solid var(--primary-color);
-    border-radius: 50%;
+    border-radius: 2px;
     pointer-events: auto;
     cursor: pointer;
+    box-shadow: 0 0 0 1px white;
+    transition: transform 0.1s ease;
+}
+
+.resize-handle:hover {
+    transform: scale(1.2);
 }
 
 .resize-handle.nw { top: -6px; left: -6px; cursor: nw-resize; }
@@ -328,6 +649,7 @@ body {
     border-radius: 50%;
     pointer-events: auto;
     cursor: grab;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .rotate-handle::after {
@@ -343,6 +665,15 @@ body {
 
 .rotate-handle:active {
     cursor: grabbing;
+}
+
+/* 多选框 */
+.multi-selection-box {
+    position: absolute;
+    border: 1px dashed var(--primary-color);
+    background: rgba(74, 144, 217, 0.1);
+    pointer-events: none;
+    z-index: 100;
 }
 
 /* ========================================
@@ -366,7 +697,7 @@ body {
 }
 
 .guide-line.visible {
-    opacity: 0.6;
+    opacity: 0.8;
 }
 
 .h-guide {
@@ -433,11 +764,12 @@ body {
 .prop-group textarea,
 .prop-group select {
     width: 100%;
-    padding: 8px 10px;
+    padding: 7px 10px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     font-size: 13px;
     transition: var(--transition);
+    font-family: inherit;
 }
 
 .prop-group input:focus,
@@ -445,6 +777,7 @@ body {
 .prop-group select:focus {
     outline: none;
     border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.1);
 }
 
 .prop-group textarea {
@@ -458,7 +791,7 @@ body {
 }
 
 .color-picker-wrapper input[type="color"] {
-    width: 40px;
+    width: 36px;
     height: 32px;
     padding: 2px;
     border: 1px solid var(--border-color);
@@ -486,6 +819,82 @@ body {
     background: var(--primary-color);
     border-radius: 50%;
     cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* 对齐按钮 */
+.align-buttons {
+    display: flex;
+    gap: 4px;
+}
+
+.align-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--panel-bg);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.align-btn:hover {
+    background: var(--bg-color);
+    color: var(--text-color);
+}
+
+.align-btn.active {
+    background: var(--selection-bg);
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+/* 滤镜滑块 */
+.filter-slider {
+    margin-bottom: 10px;
+}
+
+.filter-slider label {
+    display: flex;
+    justify-content: space-between;
+}
+
+/* 翻转按钮 */
+.flip-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.flip-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--panel-bg);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 13px;
+}
+
+.flip-btn:hover {
+    background: var(--bg-color);
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.flip-btn.active {
+    background: var(--selection-bg);
+    color: var(--primary-color);
+    border-color: var(--primary-color);
 }
 
 /* ========================================
@@ -552,6 +961,11 @@ body {
     flex-direction: column;
 }
 
+.modal-content.modal-export {
+    width: 700px;
+    max-width: 95vw;
+}
+
 .modal-header {
     display: flex;
     align-items: center;
@@ -572,6 +986,7 @@ body {
     color: var(--text-muted);
     cursor: pointer;
     transition: var(--transition);
+    line-height: 1;
 }
 
 .modal-close:hover {
@@ -582,15 +997,38 @@ body {
     padding: 20px;
     overflow: auto;
     display: flex;
-    justify-content: center;
-    align-items: center;
+    gap: 20px;
 }
 
-.modal-body img {
+.export-preview {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-color);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    min-height: 300px;
+}
+
+.export-preview img {
     max-width: 100%;
-    max-height: 60vh;
+    max-height: 400px;
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-md);
+}
+
+.export-settings {
+    width: 240px;
+    flex-shrink: 0;
+}
+
+#estimatedSize {
+    padding: 8px 12px;
+    background: var(--bg-color);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
 }
 
 .modal-footer {
@@ -608,6 +1046,7 @@ body {
     cursor: pointer;
     transition: var(--transition);
     text-decoration: none;
+    border: none;
 }
 
 .btn-secondary {
@@ -661,9 +1100,23 @@ body {
 /* ========================================
    响应式设计
    ======================================== */
+@media (max-width: 1200px) {
+    :root {
+        --panel-width: 260px;
+    }
+    
+    .modal-body {
+        flex-direction: column;
+    }
+    
+    .export-settings {
+        width: 100%;
+    }
+}
+
 @media (max-width: 1024px) {
     :root {
-        --panel-width: 220px;
+        --panel-width: 240px;
     }
     
     .tool-btn span {
@@ -683,7 +1136,7 @@ body {
     .panel {
         width: 100%;
         height: auto;
-        max-height: 200px;
+        max-height: 250px;
         border-right: none;
         border-bottom: 1px solid var(--border-color);
     }
@@ -717,11 +1170,20 @@ body {
     
     #editorCanvas {
         max-width: 100%;
-        max-height: calc(100vh - 300px);
+        max-height: calc(100vh - 400px);
     }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+    .canvas-controls {
+        justify-content: flex-start;
+        overflow-x: auto;
+    }
+    
+    .canvas-controls > :not(.hidden) {
+        flex-shrink: 0;
+    }
+    
     .toolbar {
         padding: 0 10px;
     }
@@ -730,10 +1192,24 @@ body {
         gap: 4px;
     }
     
+    .toolbar-center .tool-btn {
+        padding: 6px 8px;
+    }
+    
     .logo {
         font-size: 14px;
     }
     
+    .canvas-info {
+        display: none;
+    }
+    
+    .modal-content.modal-export {
+        width: 95vw;
+    }
+}
+
+@media (max-width: 480px) {
     .canvas-info {
         display: none;
     }
@@ -749,4 +1225,13 @@ body {
 .disabled {
     opacity: 0.5;
     pointer-events: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
 }

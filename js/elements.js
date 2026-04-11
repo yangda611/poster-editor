@@ -23,12 +23,15 @@ class ElementFactory {
         return {
             id: Utils.generateId(),
             type: ElementType.TEXT,
+            name: options.name ?? '文本',
             x: options.x ?? 50,
             y: options.y ?? 50,
             width: options.width ?? 200,
             height: options.height ?? 40,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            visible: true,
+            locked: false,
             text: options.text ?? '双击编辑文本',
             fontSize: options.fontSize ?? 24,
             fontFamily: options.fontFamily ?? "'Microsoft YaHei', sans-serif",
@@ -38,7 +41,9 @@ class ElementFactory {
             strokeWidth: 0,
             opacity: 1,
             textAlign: 'left',
-            lineHeight: 1.2
+            letterSpacing: 0,
+            lineHeight: 1.2,
+            shadow: { x: 0, y: 0, blur: 0, color: 'rgba(0,0,0,0)' }
         };
     }
 
@@ -51,12 +56,15 @@ class ElementFactory {
         return {
             id: Utils.generateId(),
             type: ElementType.RECT,
+            name: options.name ?? '矩形',
             x: options.x ?? 50,
             y: options.y ?? 50,
             width: options.width ?? 150,
             height: options.height ?? 100,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            visible: true,
+            locked: false,
             fillColor: options.fillColor ?? '#4a90d9',
             strokeColor: options.strokeColor ?? '#357abd',
             strokeWidth: 2,
@@ -74,12 +82,15 @@ class ElementFactory {
         return {
             id: Utils.generateId(),
             type: ElementType.CIRCLE,
+            name: options.name ?? '圆形',
             x: options.x ?? 50,
             y: options.y ?? 50,
             width: options.width ?? 120,
             height: options.height ?? 120,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            visible: true,
+            locked: false,
             fillColor: options.fillColor ?? '#e74c3c',
             strokeColor: options.strokeColor ?? '#c0392b',
             strokeWidth: 2,
@@ -96,12 +107,15 @@ class ElementFactory {
         return {
             id: Utils.generateId(),
             type: ElementType.LINE,
+            name: options.name ?? '线条',
             x: options.x ?? 50,
             y: options.y ?? 50,
             width: options.width ?? 200,
             height: options.height ?? 2,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            visible: true,
+            locked: false,
             fillColor: 'transparent',
             strokeColor: options.strokeColor ?? '#333333',
             strokeWidth: options.strokeWidth ?? 4,
@@ -120,18 +134,31 @@ class ElementFactory {
         return {
             id: Utils.generateId(),
             type: ElementType.IMAGE,
+            name: options.name ?? '图片',
             x: options.x ?? 50,
             y: options.y ?? 50,
             width: options.width ?? 200,
             height: options.height ?? 200,
             rotation: 0,
             zIndex: options.zIndex ?? 0,
+            visible: true,
+            locked: false,
             src: src,
             fillColor: 'transparent',
             strokeColor: options.strokeColor ?? 'transparent',
             strokeWidth: 0,
             opacity: 1,
-            objectFit: 'cover' // cover, contain, fill
+            borderRadius: 0,
+            objectFit: 'cover', // cover, contain, fill
+            flipH: false,
+            flipV: false,
+            filters: {
+                brightness: 100,
+                contrast: 100,
+                saturate: 100,
+                blur: 0,
+                grayscale: 0
+            }
         };
     }
 
@@ -169,7 +196,7 @@ class ElementRenderer {
      * @param {Object} element - 元素对象
      */
     render(element) {
-        if (!element) return;
+        if (!element || !element.visible) return;
 
         this.ctx.save();
 
@@ -201,9 +228,42 @@ class ElementRenderer {
             case ElementType.IMAGE:
                 this.renderImage(element);
                 break;
+            case 'group':
+                this.renderGroup(element);
+                break;
         }
+    }
 
-        this.ctx.restore();
+    /**
+     * 渲染组合元素
+     * @param {Object} group - 组合元素
+     */
+    renderGroup(group) {
+        // 渲染组合内的所有子元素
+        if (group._childElements) {
+            group._childElements.forEach(child => {
+                // 计算子元素在组合中的实际位置
+                const originalX = child.x;
+                const originalY = child.y;
+                
+                child.x = group.x + (child._offsetX || 0);
+                child.y = group.y + (child._offsetY || 0);
+                
+                // 递归渲染子元素
+                this.render(child);
+                
+                child.x = originalX;
+                child.y = originalY;
+            });
+        }
+        
+        // 渲染组合边框（仅调试）
+        // this.ctx.save();
+        // this.ctx.setLineDash([5, 5]);
+        // this.ctx.strokeStyle = 'rgba(74, 144, 217, 0.3)';
+        // this.ctx.lineWidth = 1;
+        // this.ctx.strokeRect(group.x, group.y, group.width, group.height);
+        // this.ctx.restore();
     }
 
     /**
@@ -213,8 +273,24 @@ class ElementRenderer {
     renderText(element) {
         this.ctx.font = `${element.fontWeight} ${element.fontSize}px ${element.fontFamily}`;
         this.ctx.fillStyle = element.fillColor;
-        this.ctx.textAlign = element.textAlign;
+        this.ctx.textAlign = element.textAlign || 'left';
         this.ctx.textBaseline = 'top';
+        this.ctx.letterSpacing = `${element.letterSpacing || 0}px`;
+
+        // 应用阴影
+        if (element.shadow && element.shadow.blur > 0) {
+            this.ctx.shadowColor = element.shadow.color || 'rgba(0,0,0,0.5)';
+            this.ctx.shadowBlur = element.shadow.blur;
+            this.ctx.shadowOffsetX = element.shadow.x || 0;
+            this.ctx.shadowOffsetY = element.shadow.y || 0;
+        }
+
+        // 描边
+        if (element.strokeWidth > 0 && element.strokeColor !== 'transparent') {
+            this.ctx.strokeStyle = element.strokeColor;
+            this.ctx.lineWidth = element.strokeWidth;
+            this.ctx.lineJoin = 'round';
+        }
 
         const lines = element.text.split('\n');
         const lineHeight = element.fontSize * (element.lineHeight ?? 1.2);
@@ -226,13 +302,19 @@ class ElementRenderer {
             } else if (element.textAlign === 'right') {
                 x = element.x + element.width;
             }
+
+            const y = element.y + index * lineHeight;
             
-            this.ctx.fillText(
-                line,
-                x,
-                element.y + index * lineHeight
-            );
+            if (element.strokeWidth > 0) {
+                this.ctx.strokeText(line, x, y);
+            }
+            this.ctx.fillText(line, x, y);
         });
+
+        this.ctx.shadowColor = 'transparent';
+        this.ctx.shadowBlur = 0;
+        this.ctx.shadowOffsetX = 0;
+        this.ctx.shadowOffsetY = 0;
     }
 
     /**
@@ -335,20 +417,80 @@ class ElementRenderer {
     renderImage(element) {
         if (!element.imageObj) return;
 
-        // 绘制图片
+        this.ctx.save();
+
+        // 应用滤镜
+        if (element.filters) {
+            const filters = [];
+            if (element.filters.brightness !== 100) filters.push(`brightness(${element.filters.brightness}%)`);
+            if (element.filters.contrast !== 100) filters.push(`contrast(${element.filters.contrast}%)`);
+            if (element.filters.saturate !== 100) filters.push(`saturate(${element.filters.saturate}%)`);
+            if (element.filters.blur > 0) filters.push(`blur(${element.filters.blur}px)`);
+            if (element.filters.grayscale > 0) filters.push(`grayscale(${element.filters.grayscale}%)`);
+            
+            if (filters.length > 0) {
+                this.ctx.filter = filters.join(' ');
+            }
+        }
+
+        // 应用翻转
+        let transformX = 1;
+        let transformY = 1;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        if (element.flipH) {
+            transformX = -1;
+            offsetX = element.width;
+        }
+        if (element.flipV) {
+            transformY = -1;
+            offsetY = element.height;
+        }
+
+        // 绘制图片（支持圆角）
+        if (element.borderRadius > 0) {
+            this.ctx.beginPath();
+            this.roundRect(
+                element.x,
+                element.y,
+                element.width,
+                element.height,
+                element.borderRadius
+            );
+            this.ctx.clip();
+        }
+
+        this.ctx.translate(element.x + offsetX, element.y + offsetY);
+        this.ctx.scale(transformX, transformY);
+
         this.ctx.drawImage(
             element.imageObj,
-            element.x,
-            element.y,
+            0,
+            0,
             element.width,
             element.height
         );
+
+        this.ctx.restore();
 
         // 描边
         if (element.strokeWidth > 0 && element.strokeColor !== 'transparent') {
             this.ctx.strokeStyle = element.strokeColor;
             this.ctx.lineWidth = element.strokeWidth;
-            this.ctx.strokeRect(element.x, element.y, element.width, element.height);
+            
+            if (element.borderRadius > 0) {
+                this.roundRect(
+                    element.x,
+                    element.y,
+                    element.width,
+                    element.height,
+                    element.borderRadius
+                );
+                this.ctx.stroke();
+            } else {
+                this.ctx.strokeRect(element.x, element.y, element.width, element.height);
+            }
         }
     }
 
@@ -381,6 +523,7 @@ class ElementManager {
     constructor() {
         this.elements = [];
         this.selectedId = null;
+        this.selectedIds = []; // 多选ID数组
         this.imagesCache = new Map();
     }
 
@@ -440,11 +583,265 @@ class ElementManager {
     }
 
     /**
+     * 获取所有选中元素
+     * @returns {Array} 选中的元素数组
+     */
+    getAllSelected() {
+        return this.selectedIds.map(id => this.get(id)).filter(Boolean);
+    }
+
+    /**
      * 设置选中元素
      * @param {string|null} id - 元素ID
+     * @param {boolean} multiSelect - 是否多选模式
      */
-    setSelected(id) {
-        this.selectedId = id;
+    setSelected(id, multiSelect = false) {
+        if (multiSelect && id) {
+            const index = this.selectedIds.indexOf(id);
+            if (index === -1) {
+                this.selectedIds.push(id);
+            } else {
+                this.selectedIds.splice(index, 1);
+            }
+            this.selectedId = this.selectedIds.length > 0 ? this.selectedIds[this.selectedIds.length - 1] : null;
+        } else {
+            this.selectedId = id;
+            this.selectedIds = id ? [id] : [];
+        }
+    }
+
+    /**
+     * 设置多个选中元素
+     * @param {Array} ids - 元素ID数组
+     */
+    setSelectedIds(ids) {
+        this.selectedIds = ids;
+        this.selectedId = ids.length > 0 ? ids[ids.length - 1] : null;
+    }
+
+    /**
+     * 组合选中的元素
+     */
+    groupSelected() {
+        if (this.selectedIds.length < 2) {
+            return false;
+        }
+
+        const groupId = Utils.generateId();
+        const elements = this.getAllSelected();
+        
+        // 计算组合边界
+        const minX = Math.min(...elements.map(e => e.x));
+        const minY = Math.min(...elements.map(e => e.y));
+        const maxX = Math.max(...elements.map(e => e.x + e.width));
+        const maxY = Math.max(...elements.map(e => e.y + e.height));
+        
+        // 创建组合元素
+        const group = {
+            id: groupId,
+            type: 'group',
+            name: `组合 ${this.elements.filter(e => e.type === 'group').length + 1}`,
+            x: minX,
+            y: minY,
+            width: maxX - minX,
+            height: maxY - minY,
+            rotation: 0,
+            opacity: 1,
+            zIndex: Math.max(...elements.map(e => e.zIndex)),
+            visible: true,
+            locked: false,
+            children: this.selectedIds.slice()
+        };
+        
+        // 记录每个元素相对于组合的偏移并标记为组合成员（隐藏）
+        elements.forEach(e => {
+            e._offsetX = e.x - minX;
+            e._offsetY = e.y - minY;
+            e.parentId = groupId;
+            e._inGroup = true;
+        });
+        
+        // 保存子元素引用到组合对象
+        group._childElements = elements.map(e => Utils.deepClone(e));
+        
+        // 移除原始元素
+        this.selectedIds.forEach(id => {
+            const index = this.elements.findIndex(e => e.id === id);
+            if (index !== -1) {
+                this.elements.splice(index, 1);
+            }
+        });
+        
+        // 添加组合元素
+        this.elements.push(group);
+        this.selectedId = groupId;
+        this.selectedIds = [groupId];
+        
+        return true;
+    }
+
+    /**
+     * 取消组合选中的元素
+     */
+    ungroupSelected() {
+        const groups = this.getAllSelected().filter(e => e.type === 'group');
+        if (groups.length === 0) {
+            return false;
+        }
+
+        const newSelectedIds = [];
+        
+        groups.forEach(group => {
+            // 从组合中恢复子元素
+            if (group._childElements) {
+                group._childElements.forEach(child => {
+                    // 恢复子元素的绝对位置
+                    child.x = group.x + (child._offsetX || 0);
+                    child.y = group.y + (child._offsetY || 0);
+                    delete child._offsetX;
+                    delete child._offsetY;
+                    delete child.parentId;
+                    delete child._inGroup;
+                    
+                    // 重新生成ID避免冲突
+                    child.id = Utils.generateId();
+                    
+                    this.elements.push(child);
+                    newSelectedIds.push(child.id);
+                });
+            }
+            
+            // 删除组合元素
+            const index = this.elements.findIndex(e => e.id === group.id);
+            if (index !== -1) {
+                this.elements.splice(index, 1);
+            }
+        });
+        
+        this.selectedIds = newSelectedIds;
+        this.selectedId = newSelectedIds.length > 0 ? newSelectedIds[0] : null;
+        
+        return true;
+    }
+
+    /**
+     * 全选
+     */
+    selectAll() {
+        this.selectedIds = this.elements.map(e => e.id);
+        this.selectedId = this.selectedIds.length > 0 ? this.selectedIds[this.selectedIds.length - 1] : null;
+    }
+
+    /**
+     * 取消选中
+     */
+    deselectAll() {
+        this.selectedId = null;
+        this.selectedIds = [];
+    }
+
+    /**
+     * 切换图层显示状态
+     * @param {string} id - 元素ID
+     */
+    toggleVisibility(id) {
+        const element = this.get(id);
+        if (element) {
+            element.visible = !element.visible;
+        }
+    }
+
+    /**
+     * 切换图层锁定状态
+     * @param {string} id - 元素ID
+     */
+    toggleLocked(id) {
+        const element = this.get(id);
+        if (element) {
+            element.locked = !element.locked;
+        }
+    }
+
+    /**
+     * 重命名图层
+     * @param {string} id - 元素ID
+     * @param {string} name - 新名称
+     */
+    rename(id, name) {
+        const element = this.get(id);
+        if (element) {
+            element.name = name;
+        }
+    }
+
+    /**
+     * 上移一层
+     * @param {string} id - 元素ID
+     */
+    moveUp(id) {
+        const element = this.get(id);
+        if (!element) return;
+        
+        const sorted = this.getAll();
+        const currentIndex = sorted.findIndex(e => e.id === id);
+        if (currentIndex < sorted.length - 1) {
+            const nextElement = sorted[currentIndex + 1];
+            const tempZ = element.zIndex;
+            element.zIndex = nextElement.zIndex;
+            nextElement.zIndex = tempZ;
+        }
+    }
+
+    /**
+     * 下移一层
+     * @param {string} id - 元素ID
+     */
+    moveDown(id) {
+        const element = this.get(id);
+        if (!element) return;
+        
+        const sorted = this.getAll();
+        const currentIndex = sorted.findIndex(e => e.id === id);
+        if (currentIndex > 0) {
+            const prevElement = sorted[currentIndex - 1];
+            const tempZ = element.zIndex;
+            element.zIndex = prevElement.zIndex;
+            prevElement.zIndex = tempZ;
+        }
+    }
+
+    /**
+     * 移动图层到指定位置
+     * @param {string} draggedId - 被拖拽的元素ID
+     * @param {string} targetId - 目标位置元素ID
+     * @param {string} position - 'before'或'after'
+     */
+    moveLayer(draggedId, targetId, position = 'before') {
+        const dragged = this.get(draggedId);
+        const target = this.get(targetId);
+        if (!dragged || !target || draggedId === targetId) return;
+
+        const sorted = this.getAll();
+        const targetIndex = sorted.findIndex(e => e.id === targetId);
+        
+        // 重新计算所有zIndex
+        sorted.forEach((e, i) => {
+            e.zIndex = i;
+        });
+
+        // 从原位置移除
+        const draggedIndex = sorted.findIndex(e => e.id === draggedId);
+        sorted.splice(draggedIndex, 1);
+
+        // 插入到新位置
+        const newIndex = position === 'before' ? targetIndex : targetIndex + 1;
+        const adjustedIndex = draggedIndex < targetIndex ? newIndex - 1 : newIndex;
+        sorted.splice(adjustedIndex, 0, dragged);
+
+        // 重新分配zIndex
+        sorted.forEach((e, i) => {
+            e.zIndex = i;
+        });
     }
 
     /**

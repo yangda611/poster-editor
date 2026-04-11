@@ -7,20 +7,32 @@ class CanvasManager {
     constructor(canvasId, containerId) {
         this.canvas = document.getElementById(canvasId);
         this.container = document.getElementById(containerId);
+        this.wrapper = document.getElementById('canvasWrapper') || this.container;
         this.ctx = this.canvas.getContext('2d');
         this.renderer = new ElementRenderer(this.ctx);
         
         // 状态
         this.elements = [];
         this.selectedId = null;
+        this.selectedIds = [];
         this.isDragging = false;
         this.isResizing = false;
         this.isRotating = false;
+        this.isPanning = false;
+        this.isMultiSelecting = false;
         this.dragStartPos = { x: 0, y: 0 };
         this.dragStartElementPos = { x: 0, y: 0 };
         this.dragStartSize = { width: 0, height: 0 };
         this.dragStartRotation = 0;
         this.activeHandle = null;
+        
+        // 画布变换
+        this.zoom = 1;
+        this.panX = 0;
+        this.panY = 0;
+        
+        // 多选框
+        this.selectionBoxStart = { x: 0, y: 0 };
         
         // 参考线
         this.guides = {
@@ -29,9 +41,15 @@ class CanvasManager {
             show: false
         };
         
-        // 吸附设置
+        // 功能开关
         this.snapThreshold = 10;
         this.showGuides = true;
+        this.showGrid = false;
+        this.showRulers = true;
+        this.snapEnabled = true;
+        
+        // 剪贴板
+        this.clipboard = [];
         
         // 回调函数
         this.onSelectionChange = null;
@@ -55,6 +73,18 @@ class CanvasManager {
         this.canvas.addEventListener('mouseup', this.handleMouseUp.bind(this));
         this.canvas.addEventListener('mouseleave', this.handleMouseUp.bind(this));
         
+        // 滚轮缩放
+        this.wrapper.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            const rect = this.wrapper.getBoundingClientRect();
+            this.setZoom(
+                this.zoom + delta,
+                e.clientX - rect.left,
+                e.clientY - rect.top
+            );
+        }, { passive: false });
+        
         // 触摸事件
         this.canvas.addEventListener('touchstart', this.handleTouchStart.bind(this), { passive: false });
         this.canvas.addEventListener('touchmove', this.handleTouchMove.bind(this), { passive: false });
@@ -62,6 +92,7 @@ class CanvasManager {
         
         // 键盘事件
         document.addEventListener('keydown', this.handleKeyDown.bind(this));
+        document.addEventListener('keyup', this.handleKeyUp.bind(this));
         
         // 选中框控制点事件
         this.bindSelectionBoxEvents();
@@ -109,11 +140,53 @@ class CanvasManager {
         // 清空画布
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
+        // 渲染网格
+        if (this.showGrid) {
+            this.renderGrid();
+        }
+        
         // 按zIndex排序并渲染
         const sorted = [...this.elements].sort((a, b) => a.zIndex - b.zIndex);
         sorted.forEach(element => {
-            this.renderer.render(element);
+            if (element.visible) {
+                this.renderer.render(element);
+            }
         });
+    }
+
+    /**
+     * 渲染网格
+     */
+    renderGrid() {
+        const gridSize = 20;
+        this.ctx.save();
+        this.ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+        this.ctx.lineWidth = 1;
+        
+        for (let x = 0; x <= this.canvas.width; x += gridSize) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(x, 0);
+            this.ctx.lineTo(x, this.canvas.height);
+            this.ctx.stroke();
+        }
+        
+        for (let y = 0; y <= this.canvas.height; y += gridSize) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(0, y);
+            this.ctx.lineTo(this.canvas.width, y);
+            this.ctx.stroke();
+        }
+        
+        this.ctx.restore();
+    }
+
+    /**
+     * 切换网格显示
+     */
+    toggleGrid() {
+        this.showGrid = !this.showGrid;
+        this.render();
+        return this.showGrid;
     }
 
     /**
@@ -121,22 +194,72 @@ class CanvasManager {
      */
     handleMouseDown(e) {
         const pos = Utils.getEventPos(e, this.canvas);
+        
+        // 按住中键，或按住空格键时点击左键 - 拖动画布模式
+        if (e.button === 1 || this._spacePressed) {
+            e.preventDefault();
+            this.isPanning = true;
+            this.dragStartPos = { x: e.clientX - this.panX, y: e.clientY - this.panY };
+            this.canvas.style.cursor = 'grabbing';
+            return;
+        }
+        
         const element = this.getElementAt(pos.x, pos.y);
         
+        // Ctrl+点击 或 Shift+点击 多选
+        const multiSelect = e.ctrlKey || e.metaKey || e.shiftKey;
+        
+        // 点击空白处开始多选框
+        if (!element && !multiSelect) {
+            this.isMultiSelecting = true;
+            this.selectionBoxStart = pos;
+            this.showMultiSelectionBox(pos.x, pos.y, 0, 0);
+            return;
+        }
+        
         if (element) {
-            // 选中元素
-            this.selectedId = element.id;
+            // 锁定的元素不能选中
+            if (element.locked) {
+                return;
+            }
+            
+            // 多选模式
+            if (multiSelect) {
+                const index = this.selectedIds.indexOf(element.id);
+                if (index === -1) {
+                    this.selectedIds.push(element.id);
+                } else {
+                    this.selectedIds.splice(index, 1);
+                }
+                this.selectedId = this.selectedIds.length > 0 ? 
+                    this.selectedIds[this.selectedIds.length - 1] : null;
+            } else {
+                // 单选
+                this.selectedId = element.id;
+                this.selectedIds = [element.id];
+            }
+            
             this.isDragging = true;
             this.dragStartPos = pos;
-            this.dragStartElementPos = { x: element.x, y: element.y };
+            
+            // 记录所有选中元素的起始位置
+            this.selectedIds.forEach(id => {
+                const el = this.elements.find(e => e.id === id);
+                if (el) {
+                    el._startX = el.x;
+                    el._startY = el.y;
+                }
+            });
+            
             this.updateSelectionBox();
             
             if (this.onSelectionChange) {
-                this.onSelectionChange(element.id);
+                this.onSelectionChange(this.selectedId);
             }
         } else {
-            // 点击空白处，取消选中
+            // 点击空白处（带Ctrl/Shift），取消选中
             this.selectedId = null;
+            this.selectedIds = [];
             this.updateSelectionBox();
             
             if (this.onSelectionChange) {
@@ -145,6 +268,58 @@ class CanvasManager {
         }
         
         this.render();
+    }
+
+    /**
+     * 显示多选框
+     */
+    showMultiSelectionBox(x, y, width, height) {
+        const box = document.getElementById('multiSelectionBox');
+        box.style.display = 'block';
+        box.style.left = Math.min(x, x + width) + 'px';
+        box.style.top = Math.min(y, y + height) + 'px';
+        box.style.width = Math.abs(width) + 'px';
+        box.style.height = Math.abs(height) + 'px';
+    }
+
+    /**
+     * 隐藏多选框
+     */
+    hideMultiSelectionBox() {
+        document.getElementById('multiSelectionBox').style.display = 'none';
+    }
+
+    /**
+     * 多选框范围内选择元素
+     */
+    selectElementsInBox(startX, startY, endX, endY) {
+        const minX = Math.min(startX, endX);
+        const maxX = Math.max(startX, endX);
+        const minY = Math.min(startY, endY);
+        const maxY = Math.max(startY, endY);
+        
+        this.selectedIds = [];
+        
+        this.elements.forEach(element => {
+            if (element.locked || !element.visible) return;
+            
+            const elCenterX = element.x + element.width / 2;
+            const elCenterY = element.y + element.height / 2;
+            
+            if (elCenterX >= minX && elCenterX <= maxX && 
+                elCenterY >= minY && elCenterY <= maxY) {
+                this.selectedIds.push(element.id);
+            }
+        });
+        
+        this.selectedId = this.selectedIds.length > 0 ? 
+            this.selectedIds[this.selectedIds.length - 1] : null;
+        
+        this.updateSelectionBox();
+        
+        if (this.onSelectionChange) {
+            this.onSelectionChange(this.selectedId);
+        }
     }
 
     /**
@@ -182,6 +357,25 @@ class CanvasManager {
     handleMouseMove(e) {
         const pos = Utils.getEventPos(e, this.canvas);
         
+        if (this.isPanning) {
+            this.panX = e.clientX - this.dragStartPos.x;
+            this.panY = e.clientY - this.dragStartPos.y;
+            this.updateCanvasTransform();
+            return;
+        }
+        
+        if (this.isMultiSelecting) {
+            const width = pos.x - this.selectionBoxStart.x;
+            const height = pos.y - this.selectionBoxStart.y;
+            this.showMultiSelectionBox(
+                this.selectionBoxStart.x, 
+                this.selectionBoxStart.y, 
+                width, 
+                height
+            );
+            return;
+        }
+        
         if (this.isDragging) {
             this.handleDrag(pos);
         } else if (this.isResizing) {
@@ -192,6 +386,41 @@ class CanvasManager {
             // 更新鼠标样式
             this.updateCursor(pos);
         }
+    }
+
+    /**
+     * 更新画布变换
+     */
+    updateCanvasTransform() {
+        this.container.style.transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoom})`;
+        document.getElementById('zoomLevel').textContent = Math.round(this.zoom * 100) + '%';
+        document.getElementById('zoomInfo').textContent = `缩放: ${Math.round(this.zoom * 100)}%`;
+    }
+
+    /**
+     * 设置缩放
+     */
+    setZoom(newZoom, centerX = null, centerY = null) {
+        const oldZoom = this.zoom;
+        this.zoom = Utils.clamp(newZoom, 0.1, 5);
+        
+        if (centerX !== null && centerY !== null) {
+            const zoomRatio = this.zoom / oldZoom;
+            this.panX = centerX - (centerX - this.panX) * zoomRatio;
+            this.panY = centerY - (centerY - this.panY) * zoomRatio;
+        }
+        
+        this.updateCanvasTransform();
+    }
+
+    /**
+     * 重置视图
+     */
+    resetView() {
+        this.zoom = 1;
+        this.panX = 0;
+        this.panY = 0;
+        this.updateCanvasTransform();
     }
 
     /**
@@ -208,26 +437,38 @@ class CanvasManager {
      * 处理拖拽
      */
     handleDrag(pos) {
+        const dx = pos.x - this.dragStartPos.x;
+        const dy = pos.y - this.dragStartPos.y;
+        
+        // 拖拽所有选中的元素
+        this.selectedIds.forEach(id => {
+            const el = this.elements.find(e => e.id === id);
+            if (el && !el.locked) {
+                let newX = el._startX + dx;
+                let newY = el._startY + dy;
+                
+                // 限制在画布内
+                newX = Utils.clamp(newX, 0, this.canvas.width - el.width);
+                newY = Utils.clamp(newY, 0, this.canvas.height - el.height);
+                
+                el.x = newX;
+                el.y = newY;
+            }
+        });
+        
+        // 对主选中元素做吸附对齐
         const element = this.getSelectedElement();
-        if (!element) return;
-        
-        let newX = this.dragStartElementPos.x + (pos.x - this.dragStartPos.x);
-        let newY = this.dragStartElementPos.y + (pos.y - this.dragStartPos.y);
-        
-        // 吸附对齐
-        if (this.showGuides) {
-            const snap = this.calculateSnap(newX, newY, element.width, element.height);
-            newX = snap.x;
-            newY = snap.y;
+        if (element && this.snapEnabled) {
+            const snap = this.calculateSnap(
+                element.x, 
+                element.y, 
+                element.width, 
+                element.height
+            );
+            element.x = snap.x;
+            element.y = snap.y;
             this.updateGuides(snap.guides);
         }
-        
-        // 限制在画布内
-        newX = Utils.clamp(newX, 0, this.canvas.width - element.width);
-        newY = Utils.clamp(newY, 0, this.canvas.height - element.height);
-        
-        element.x = newX;
-        element.y = newY;
         
         this.render();
         this.updateSelectionBox();
@@ -301,7 +542,27 @@ class CanvasManager {
     /**
      * 处理鼠标释放
      */
-    handleMouseUp() {
+    handleMouseUp(e) {
+        if (this.isPanning) {
+            this.isPanning = false;
+            this.canvas.style.cursor = '';
+            return;
+        }
+        
+        if (this.isMultiSelecting) {
+            const pos = Utils.getEventPos(e, this.canvas);
+            this.selectElementsInBox(
+                this.selectionBoxStart.x, 
+                this.selectionBoxStart.y, 
+                pos.x, 
+                pos.y
+            );
+            this.isMultiSelecting = false;
+            this.hideMultiSelectionBox();
+            this.render();
+            return;
+        }
+        
         if (this.isDragging || this.isResizing || this.isRotating) {
             if (this.onElementsChange) {
                 this.onElementsChange(this.elements, this.selectedId);
@@ -319,22 +580,207 @@ class CanvasManager {
      * 处理键盘事件
      */
     handleKeyDown(e) {
-        // Delete 键删除选中元素
-        if (e.key === 'Delete' && this.selectedId) {
+        // 空格键按下时标记
+        if (e.key === ' ' && !e.repeat) {
+            e.preventDefault();
+            this._spacePressed = true;
+            this.canvas.style.cursor = 'grab';
+            return;
+        }
+        
+        // 方向键移动选中元素
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            e.preventDefault();
+            const step = e.shiftKey ? 10 : 1;
+            this.selectedIds.forEach(id => {
+                const el = this.elements.find(e => e.id === id);
+                if (el && !el.locked) {
+                    switch (e.key) {
+                        case 'ArrowUp': el.y -= step; break;
+                        case 'ArrowDown': el.y += step; break;
+                        case 'ArrowLeft': el.x -= step; break;
+                        case 'ArrowRight': el.x += step; break;
+                    }
+                }
+            });
+            this.render();
+            this.updateSelectionBox();
+            if (this.onElementsChange) {
+                this.onElementsChange(this.elements, this.selectedId);
+            }
+            return;
+        }
+        
+        // Delete/Backspace 删除选中元素
+        if ((e.key === 'Delete' || e.key === 'Backspace') && this.selectedIds.length > 0) {
+            e.preventDefault();
             this.deleteSelected();
+            return;
+        }
+        
+        // Ctrl+C 复制
+        if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+            e.preventDefault();
+            this.copySelected();
+            return;
+        }
+        
+        // Ctrl+V 粘贴
+        if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+            e.preventDefault();
+            this.pasteElements();
+            return;
+        }
+        
+        // Ctrl+A 全选
+        if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
+            e.preventDefault();
+            this.selectAll();
+            return;
+        }
+        
+        // Ctrl+G 组合
+        if ((e.ctrlKey || e.metaKey) && e.key === 'g' && !e.shiftKey) {
+            e.preventDefault();
+            document.dispatchEvent(new CustomEvent('editor:group'));
+            return;
+        }
+        
+        // Ctrl+Shift+G 取消组合
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'G') {
+            e.preventDefault();
+            document.dispatchEvent(new CustomEvent('editor:ungroup'));
+            return;
         }
         
         // 撤销/重做
         if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
             e.preventDefault();
-            // 通过事件触发，由主程序处理
-            document.dispatchEvent(new CustomEvent('editor:undo'));
+            if (e.shiftKey) {
+                document.dispatchEvent(new CustomEvent('editor:redo'));
+            } else {
+                document.dispatchEvent(new CustomEvent('editor:undo'));
+            }
+            return;
         }
         
         if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
             e.preventDefault();
             document.dispatchEvent(new CustomEvent('editor:redo'));
         }
+
+        // Ctrl++ / Ctrl+- 缩放
+        if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '-')) {
+            e.preventDefault();
+            const delta = e.key === '=' ? 0.1 : -0.1;
+            this.setZoom(this.zoom + delta);
+        }
+    }
+
+    /**
+     * 处理键盘抬起
+     */
+    handleKeyUp(e) {
+        if (e.key === ' ') {
+            this._spacePressed = false;
+            this.canvas.style.cursor = '';
+        }
+    }
+
+    /**
+     * 复制选中的元素
+     */
+    copySelected() {
+        this.clipboard = this.selectedIds.map(id => {
+            const el = this.elements.find(e => e.id === id);
+            return el ? Utils.deepClone(el) : null;
+        }).filter(Boolean);
+        
+        Utils.showToast(`已复制 ${this.clipboard.length} 个元素`);
+    }
+
+    /**
+     * 粘贴元素
+     */
+    pasteElements() {
+        if (this.clipboard.length === 0) {
+            Utils.showToast('剪贴板为空');
+            return;
+        }
+        
+        const newIds = [];
+        this.clipboard.forEach(original => {
+            const copy = Utils.deepClone(original);
+            copy.id = Utils.generateId();
+            copy.x += 20;
+            copy.y += 20;
+            copy.zIndex = Math.max(...this.elements.map(e => e.zIndex), 0) + 1;
+            copy.name = original.name + ' 副本';
+            
+            this.elements.push(copy);
+            newIds.push(copy.id);
+        });
+        
+        this.selectedIds = newIds;
+        this.selectedId = newIds[newIds.length - 1];
+        
+        this.render();
+        this.updateSelectionBox();
+        
+        if (this.onElementsChange) {
+            this.onElementsChange(this.elements, this.selectedId);
+        }
+        
+        if (this.onSelectionChange) {
+            this.onSelectionChange(this.selectedId);
+        }
+        
+        Utils.showToast(`已粘贴 ${newIds.length} 个元素`);
+    }
+
+    /**
+     * 全选
+     */
+    selectAll() {
+        this.selectedIds = this.elements
+            .filter(e => e.visible && !e.locked)
+            .map(e => e.id);
+        this.selectedId = this.selectedIds.length > 0 ? 
+            this.selectedIds[this.selectedIds.length - 1] : null;
+        
+        this.updateSelectionBox();
+        
+        if (this.onSelectionChange) {
+            this.onSelectionChange(this.selectedId);
+        }
+    }
+
+    /**
+     * 删除选中的元素
+     */
+    deleteSelected() {
+        if (this.selectedIds.length === 0) return false;
+        
+        this.selectedIds.forEach(id => {
+            const index = this.elements.findIndex(e => e.id === id);
+            if (index !== -1) {
+                this.elements.splice(index, 1);
+            }
+        });
+        
+        this.selectedId = null;
+        this.selectedIds = [];
+        this.updateSelectionBox();
+        this.render();
+        
+        if (this.onSelectionChange) {
+            this.onSelectionChange(null);
+        }
+        if (this.onElementsChange) {
+            this.onElementsChange(this.elements, null);
+        }
+        
+        return true;
     }
 
     /**
@@ -459,33 +905,19 @@ class CanvasManager {
     }
 
     /**
-     * 删除选中的元素
+     * 获取所有选中的元素
      */
-    deleteSelected() {
-        if (!this.selectedId) return false;
-        
-        const index = this.elements.findIndex(e => e.id === this.selectedId);
-        if (index !== -1) {
-            this.elements.splice(index, 1);
-            this.selectedId = null;
-            this.updateSelectionBox();
-            this.render();
-            
-            if (this.onSelectionChange) {
-                this.onSelectionChange(null);
-            }
-            if (this.onElementsChange) {
-                this.onElementsChange(this.elements, null);
-            }
-            return true;
-        }
-        return false;
+    getAllSelectedElements() {
+        return this.selectedIds.map(id => this.elements.find(e => e.id === id)).filter(Boolean);
     }
 
     /**
      * 导出画布为图片
+     * @param {string} format - 'png' 或 'jpeg'
+     * @param {number} scale - 缩放比例 (0.5, 1, 2, 3)
+     * @param {number} quality - 质量 (0.1 - 1.0)，仅JPEG有效
      */
-    exportToImage() {
+    exportToImage(format = 'png', scale = 1, quality = 0.92) {
         // 临时清除选中框
         const selectionBox = document.getElementById('selectionBox');
         const wasVisible = selectionBox.style.display !== 'none';
@@ -494,8 +926,26 @@ class CanvasManager {
         // 重新渲染
         this.render();
         
-        // 导出
-        const dataURL = this.canvas.toDataURL('image/png');
+        let dataURL;
+        const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+        
+        if (scale === 1) {
+            dataURL = this.canvas.toDataURL(mimeType, quality);
+        } else {
+            // 创建缩放后的临时画布
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = this.canvas.width * scale;
+            tempCanvas.height = this.canvas.height * scale;
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            // 高质量缩放
+            tempCtx.imageSmoothingEnabled = true;
+            tempCtx.imageSmoothingQuality = 'high';
+            tempCtx.scale(scale, scale);
+            tempCtx.drawImage(this.canvas, 0, 0);
+            
+            dataURL = tempCanvas.toDataURL(mimeType, quality);
+        }
         
         // 恢复选中框
         if (wasVisible) {
