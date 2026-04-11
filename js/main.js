@@ -64,11 +64,26 @@ class PosterEditor {
     setupCallbacks() {
         // 画布选中变化回调
         this.canvasManager.onSelectionChange = (elementId) => {
-            this.elementManager.setSelected(elementId);
+            this.elementManager.selectedId = elementId;
+            this.elementManager.selectedIds = this.canvasManager.selectedIds.slice();
             const element = this.elementManager.getSelected();
             this.propertiesPanel.setElement(element);
+            this.toolbarManager.renderLayers();
+            this.toolbarManager.updateSelectionInfo();
             this.updateUI();
         };
+
+        // 监听图层选中事件
+        document.addEventListener('layer:selected', (e) => {
+            this.elementManager.setSelected(e.detail.elementId, e.detail.multiSelect);
+            this.canvasManager.selectedId = this.elementManager.selectedId;
+            this.canvasManager.selectedIds = this.elementManager.selectedIds.slice();
+            
+            const element = this.elementManager.getSelected();
+            this.propertiesPanel.setElement(element);
+            this.canvasManager.updateSelectionBox();
+            this.canvasManager.render();
+        });
 
         // 画布元素变化回调（拖拽、缩放、旋转结束）
         this.canvasManager.onElementsChange = (elements, selectedId) => {
@@ -76,6 +91,7 @@ class PosterEditor {
             this.elementManager.setSelected(selectedId);
             this.historyManager.add(elements, selectedId);
             this.propertiesPanel.setElement(this.elementManager.getSelected());
+            this.toolbarManager.renderLayers();
             this.updateUI();
         };
 
@@ -88,6 +104,130 @@ class PosterEditor {
         this.propertiesPanel.onAction = (action) => {
             this.handlePropertyAction(action);
         };
+
+        // 组合快捷键事件
+        document.addEventListener('editor:group', () => this.groupElements());
+        document.addEventListener('editor:ungroup', () => this.ungroupElements());
+        document.addEventListener('editor:undo', () => this.undo());
+        document.addEventListener('editor:redo', () => this.redo());
+
+        // 绑定画布控制按钮
+        this.bindCanvasControls();
+    }
+
+    /**
+     * 绑定画布控制按钮
+     */
+    bindCanvasControls() {
+        // 缩放按钮
+        const zoomInBtn = document.getElementById('zoomInBtn');
+        const zoomOutBtn = document.getElementById('zoomOutBtn');
+        const zoomResetBtn = document.getElementById('zoomResetBtn');
+        const gridToggleBtn = document.getElementById('gridToggleBtn');
+        const snapToggleBtn = document.getElementById('snapToggleBtn');
+        const groupBtn = document.getElementById('groupBtn');
+        const ungroupBtn = document.getElementById('ungroupBtn');
+
+        if (zoomInBtn) zoomInBtn.addEventListener('click', () => {
+            this.canvasManager.setZoom(this.canvasManager.zoom + 0.1);
+        });
+
+        if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => {
+            this.canvasManager.setZoom(this.canvasManager.zoom - 0.1);
+        });
+
+        if (zoomResetBtn) zoomResetBtn.addEventListener('click', () => {
+            this.canvasManager.resetView();
+        });
+
+        // 网格开关
+        if (gridToggleBtn) gridToggleBtn.addEventListener('click', () => {
+            const enabled = this.canvasManager.toggleGrid();
+            gridToggleBtn.classList.toggle('active', enabled);
+            Utils.showToast(enabled ? '网格已开启' : '网格已关闭');
+        });
+
+        // 吸附开关
+        if (snapToggleBtn) snapToggleBtn.addEventListener('click', () => {
+            this.canvasManager.snapEnabled = !this.canvasManager.snapEnabled;
+            snapToggleBtn.classList.toggle('active', this.canvasManager.snapEnabled);
+            Utils.showToast(this.canvasManager.snapEnabled ? '吸附已开启' : '吸附已关闭');
+        });
+
+        // 组合/取消组合按钮
+        if (groupBtn) groupBtn.addEventListener('click', () => this.groupElements());
+        if (ungroupBtn) ungroupBtn.addEventListener('click', () => this.ungroupElements());
+    }
+
+    /**
+     * 组合选中的元素
+     */
+    groupElements() {
+        if (this.elementManager.groupSelected()) {
+            this.canvasManager.elements = this.elementManager.elements;
+            this.canvasManager.selectedId = this.elementManager.selectedId;
+            this.canvasManager.selectedIds = this.elementManager.selectedIds.slice();
+            this.canvasManager.render();
+            this.canvasManager.updateSelectionBox();
+            this.historyManager.add(this.elementManager.elements, this.elementManager.selectedId);
+            this.toolbarManager.renderLayers();
+            this.propertiesPanel.setElement(this.elementManager.getSelected());
+            Utils.showToast('组合成功');
+        } else {
+            Utils.showToast('请至少选择2个元素进行组合');
+        }
+    }
+
+    /**
+     * 取消组合选中的元素
+     */
+    ungroupElements() {
+        if (this.elementManager.ungroupSelected()) {
+            this.canvasManager.elements = this.elementManager.elements;
+            this.canvasManager.selectedId = this.elementManager.selectedId;
+            this.canvasManager.selectedIds = this.elementManager.selectedIds.slice();
+            this.canvasManager.render();
+            this.canvasManager.updateSelectionBox();
+            this.historyManager.add(this.elementManager.elements, this.elementManager.selectedId);
+            this.toolbarManager.renderLayers();
+            this.propertiesPanel.setElement(null);
+            Utils.showToast('取消组合成功');
+        } else {
+            Utils.showToast('请选择一个组合进行取消');
+        }
+    }
+
+    /**
+     * 撤销
+     */
+    undo() {
+        const state = this.historyManager.undo();
+        if (state) {
+            this.applyHistoryState(state);
+        }
+    }
+
+    /**
+     * 重做
+     */
+    redo() {
+        const state = this.historyManager.redo();
+        if (state) {
+            this.applyHistoryState(state);
+        }
+    }
+
+    /**
+     * 应用历史状态
+     */
+    applyHistoryState(state) {
+        this.elementManager.elements = state.elements;
+        this.elementManager.setSelected(state.selectedId);
+        this.canvasManager.setElements(state.elements, state.selectedId);
+        this.canvasManager.selectedIds = this.elementManager.selectedIds.slice();
+        this.propertiesPanel.setElement(this.elementManager.getSelected());
+        this.toolbarManager.renderLayers();
+        this.updateUI();
     }
 
     /**
