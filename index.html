@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <!-- 顶部工具栏 -->
     <header class="toolbar">
         <div class="toolbar-left">
             <h1 class="logo">海报编辑器</h1>
@@ -34,6 +33,7 @@
             </button>
         </div>
         <div class="toolbar-right">
+            <span id="elementCount" class="element-count">0 个元素</span>
             <button id="exportBtn" class="tool-btn primary" title="导出PNG">
                 <svg viewBox="0 0 24 24" width="18" height="18">
                     <path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
@@ -43,10 +43,97 @@
         </div>
     </header>
 
-    <!-- 主编辑区 -->
     <main class="editor-container">
-        <!-- 左侧素材面板 -->
         <aside class="panel panel-left">
+            <div class="panel-section">
+                <h3 class="panel-title">画布尺寸</h3>
+                <div class="size-presets">
+                    <button class="size-preset-btn active" data-ratio="1:1" data-width="600" data-height="600" title="正方形 - 适合头像、Instagram">
+                        <div class="size-icon size-1-1"></div>
+                        <div class="size-text">
+                            <span>1:1</span>
+                            <small>正方形</small>
+                        </div>
+                    </button>
+                    <button class="size-preset-btn" data-ratio="16:9" data-width="800" data-height="450" title="横屏 - 适合视频封面、PPT">
+                        <div class="size-icon size-16-9"></div>
+                        <div class="size-text">
+                            <span>16:9</span>
+                            <small>横屏</small>
+                        </div>
+                    </button>
+                    <button class="size-preset-btn" data-ratio="9:16" data-width="450" data-height="800" title="竖屏 - 适合抖音、小红书">
+                        <div class="size-icon size-9-16"></div>
+                        <div class="size-text">
+                            <span>9:16</span>
+                            <small>竖屏</small>
+                        </div>
+                    </button>
+                    <button class="size-preset-btn" data-ratio="4:5" data-width="480" data-height="600" title="适合Instagram、微博">
+                        <div class="size-icon size-4-5"></div>
+                        <div class="size-text">
+                            <span>4:5</span>
+                            <small>Instagram</small>
+                        </div>
+                    </button>
+                    <button class="size-preset-btn" data-ratio="3:4" data-width="450" data-height="600" title="适合海报、公众号">
+                        <div class="size-icon size-3-4"></div>
+                        <div class="size-text">
+                            <span>3:4</span>
+                            <small>海报</small>
+                        </div>
+                    </button>
+                    <button class="size-preset-btn" data-ratio="2:3" data-width="400" data-height="600" title="适合Pinterest">
+                        <div class="size-icon size-2-3"></div>
+                        <div class="size-text">
+                            <span>2:3</span>
+                            <small>Pinterest</small>
+                        </div>
+                    </button>
+                </div>
+                <div class="custom-size">
+                    <div class="prop-group">
+                        <label>自定义尺寸</label>
+                        <div class="size-inputs">
+                            <input type="number" id="canvasWidth" value="600" min="100" max="2000">
+                            <span>×</span>
+                            <input type="number" id="canvasHeight" value="600" min="100" max="2000">
+                            <button id="applySize" class="apply-btn">应用</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3 class="panel-title">样式预设</h3>
+                <div class="style-presets">
+                    <button class="style-preset-btn active" data-style="light" title="浅色背景">
+                        <div class="style-preview style-light"></div>
+                        <span>浅色</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="dark" title="深色背景">
+                        <div class="style-preview style-dark"></div>
+                        <span>深色</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="gradient1" title="渐变背景1">
+                        <div class="style-preview style-gradient1"></div>
+                        <span>渐变1</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="gradient2" title="渐变背景2">
+                        <div class="style-preview style-gradient2"></div>
+                        <span>渐变2</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="gradient3" title="渐变背景3">
+                        <div class="style-preview style-gradient3"></div>
+                        <span>渐变3</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="warm" title="暖色调">
+                        <div class="style-preview style-warm"></div>
+                        <span>暖色</span>
+                    </button>
+                </div>
+            </div>
+
             <div class="panel-section">
                 <h3 class="panel-title">基础元素</h3>
                 <div class="materials-grid">
@@ -90,11 +177,9 @@
             </div>
         </aside>
 
-        <!-- 画布区域 -->
         <div class="canvas-wrapper">
             <div class="canvas-container" id="canvasContainer">
-                <canvas id="editorCanvas" width="800" height="600"></canvas>
-                <!-- 选中框和控制点 -->
+                <canvas id="editorCanvas" width="600" height="600"></canvas>
                 <div id="selectionBox" class="selection-box" style="display: none;">
                     <div class="resize-handle nw" data-handle="nw"></div>
                     <div class="resize-handle n" data-handle="n"></div>
@@ -106,45 +191,38 @@
                     <div class="resize-handle se" data-handle="se"></div>
                     <div class="rotate-handle" data-handle="rotate"></div>
                 </div>
-                <!-- 参考线 -->
-                <div id="guideLines" class="guide-lines">
-                    <div class="guide-line h-guide" id="hGuide"></div>
-                    <div class="guide-line v-guide" id="vGuide"></div>
+                <div class="guide-lines">
+                    <div id="hGuide" class="guide-line h-guide"></div>
+                    <div id="vGuide" class="guide-line v-guide"></div>
                 </div>
             </div>
             <div class="canvas-info">
-                <span id="canvasSize">800 × 600 px</span>
-                <span id="elementCount">0 个元素</span>
+                <span id="canvasSizeInfo">600 × 600</span>
             </div>
         </div>
 
-        <!-- 右侧属性面板 -->
-        <aside class="panel panel-right" id="propertiesPanel">
-            <div class="empty-state" id="emptyState">
-                <svg viewBox="0 0 24 24" width="48" height="48">
-                    <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                </svg>
-                <p>选择元素以编辑属性</p>
-            </div>
-            
-            <div class="properties-content" id="propertiesContent" style="display: none;">
-                <div class="panel-section">
-                    <h3 class="panel-title">基础属性</h3>
-                    
-                    <!-- 文本内容（仅文本元素显示） -->
+        <aside class="panel panel-right">
+            <div class="panel-section">
+                <h3 class="panel-title">属性</h3>
+                <div id="emptyState" class="empty-state">
+                    <svg viewBox="0 0 24 24" width="48" height="48">
+                        <path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/>
+                    </svg>
+                    <p>选择一个元素<br>查看和编辑属性</p>
+                </div>
+                <div id="propertiesContent" class="properties-content" style="display: none;">
                     <div class="prop-group" id="textContentGroup">
                         <label>文本内容</label>
-                        <textarea id="textContent" rows="3" placeholder="输入文本内容"></textarea>
+                        <textarea id="textContent" rows="3"></textarea>
                     </div>
                     
-                    <!-- 位置和尺寸 -->
                     <div class="prop-row">
                         <div class="prop-group">
-                            <label>X 坐标</label>
+                            <label>X</label>
                             <input type="number" id="propX" step="1">
                         </div>
                         <div class="prop-group">
-                            <label>Y 坐标</label>
+                            <label>Y</label>
                             <input type="number" id="propY" step="1">
                         </div>
                     </div>
@@ -162,20 +240,15 @@
                     
                     <div class="prop-row">
                         <div class="prop-group">
-                            <label>旋转角度</label>
-                            <input type="number" id="propRotation" step="1">
+                            <label>旋转</label>
+                            <input type="number" id="propRotation" step="1" min="-360" max="360">
                         </div>
                         <div class="prop-group">
                             <label>层级</label>
                             <input type="number" id="propZIndex" step="1" min="0">
                         </div>
                     </div>
-                </div>
-                
-                <div class="panel-section">
-                    <h3 class="panel-title">样式</h3>
                     
-                    <!-- 字体设置（仅文本元素显示） -->
                     <div class="prop-group" id="fontFamilyGroup">
                         <label>字体</label>
                         <select id="fontFamily">
@@ -213,7 +286,6 @@
                         </div>
                     </div>
                     
-                    <!-- 颜色 -->
                     <div class="prop-row">
                         <div class="prop-group">
                             <label>填充颜色</label>
@@ -238,41 +310,39 @@
                         </div>
                     </div>
                     
-                    <!-- 透明度 -->
                     <div class="prop-group">
                         <label>透明度 <span id="opacityValue">100%</span></label>
                         <input type="range" id="opacity" min="0" max="100" value="100">
                     </div>
                 </div>
-                
-                <div class="panel-section">
-                    <h3 class="panel-title">操作</h3>
-                    <div class="action-buttons">
-                        <button id="bringToFront" class="action-btn">
-                            <svg viewBox="0 0 24 24" width="16" height="16">
-                                <path fill="currentColor" d="M3 3h18v2H3zm0 16h18v2H3zm0-8h18v2H3zm6-4h12v2H9zm0 8h12v2H9z"/>
-                            </svg>
-                            置于顶层
-                        </button>
-                        <button id="sendToBack" class="action-btn">
-                            <svg viewBox="0 0 24 24" width="16" height="16">
-                                <path fill="currentColor" d="M3 3h18v2H3zm0 16h18v2H3zm0-8h18v2H3zm6-4h12v2H9zm0 8h12v2H9z"/>
-                            </svg>
-                            置于底层
-                        </button>
-                        <button id="deleteElement" class="action-btn danger">
-                            <svg viewBox="0 0 24 24" width="16" height="16">
-                                <path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-                            </svg>
-                            删除元素
-                        </button>
-                    </div>
+            </div>
+            
+            <div class="panel-section">
+                <h3 class="panel-title">操作</h3>
+                <div class="action-buttons">
+                    <button id="bringToFront" class="action-btn">
+                        <svg viewBox="0 0 24 24" width="16" height="16">
+                            <path fill="currentColor" d="M3 3h18v2H3zm0 16h18v2H3zm0-8h18v2H3zm6-4h12v2H9zm0 8h12v2H9z"/>
+                        </svg>
+                        置于顶层
+                    </button>
+                    <button id="sendToBack" class="action-btn">
+                        <svg viewBox="0 0 24 24" width="16" height="16">
+                            <path fill="currentColor" d="M3 3h18v2H3zm0 16h18v2H3zm0-8h18v2H3zm6-4h12v2H9zm0 8h12v2H9z"/>
+                        </svg>
+                        置于底层
+                    </button>
+                    <button id="deleteElement" class="action-btn danger">
+                        <svg viewBox="0 0 24 24" width="16" height="16">
+                            <path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                        删除元素
+                    </button>
                 </div>
             </div>
         </aside>
     </main>
 
-    <!-- 导出预览弹窗 -->
     <div id="exportModal" class="modal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
@@ -289,18 +359,17 @@
         </div>
     </div>
 
-    <!-- 错误提示 -->
     <div id="toast" class="toast" style="display: none;">
         <span id="toastMessage"></span>
     </div>
 
-    <!-- 加载脚本 -->
     <script src="js/utils.js"></script>
     <script src="js/history.js"></script>
     <script src="js/elements.js"></script>
     <script src="js/canvas.js"></script>
     <script src="js/properties.js"></script>
     <script src="js/toolbar.js"></script>
+    <script src="js/presets.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

@@ -10,7 +10,6 @@ class CanvasManager {
         this.ctx = this.canvas.getContext('2d');
         this.renderer = new ElementRenderer(this.ctx);
         
-        // 状态
         this.elements = [];
         this.selectedId = null;
         this.isDragging = false;
@@ -22,18 +21,18 @@ class CanvasManager {
         this.dragStartRotation = 0;
         this.activeHandle = null;
         
-        // 参考线
         this.guides = {
             h: null,
             v: null,
             show: false
         };
         
-        // 吸附设置
         this.snapThreshold = 10;
         this.showGuides = true;
         
-        // 回调函数
+        this.backgroundStyle = 'light';
+        this.backgroundGradient = null;
+        
         this.onSelectionChange = null;
         this.onElementsChange = null;
         
@@ -106,36 +105,91 @@ class CanvasManager {
      * 渲染画布
      */
     render() {
-        // 清空画布
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        
-        // 按zIndex排序并渲染
+        this.renderBackground();
         const sorted = [...this.elements].sort((a, b) => a.zIndex - b.zIndex);
         sorted.forEach(element => {
             this.renderer.render(element);
         });
     }
 
-    /**
-     * 处理鼠标按下
-     */
+    renderBackground() {
+        const styles = {
+            light: '#ffffff',
+            dark: '#1a1a2e',
+            gradient1: { type: 'linear', colors: ['#667eea', '#764ba2'] },
+            gradient2: { type: 'linear', colors: ['#f093fb', '#f5576c'] },
+            gradient3: { type: 'linear', colors: ['#4facfe', '#00f2fe'] },
+            warm: { type: 'linear', colors: ['#fa709a', '#fee140'] }
+        };
+
+        const style = styles[this.backgroundStyle];
+        
+        if (typeof style === 'string') {
+            this.ctx.fillStyle = style;
+            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        } else if (style && style.type === 'linear') {
+            const gradient = this.ctx.createLinearGradient(
+                0, 0, 
+                this.canvas.width, 
+                this.canvas.height
+            );
+            gradient.addColorStop(0, style.colors[0]);
+            gradient.addColorStop(1, style.colors[1]);
+            this.ctx.fillStyle = gradient;
+            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        }
+    }
+
+    setCanvasSize(width, height) {
+        const oldWidth = this.canvas.width;
+        const oldHeight = this.canvas.height;
+        
+        this.canvas.width = width;
+        this.canvas.height = height;
+        
+        this.elements.forEach(element => {
+            if (element.x > width - 10) {
+                element.x = Math.max(0, width - element.width);
+            }
+            if (element.y > height - 10) {
+                element.y = Math.max(0, height - element.height);
+            }
+        });
+        
+        this.render();
+        this.updateSelectionBox();
+        
+        if (document.getElementById('canvasSizeInfo')) {
+            document.getElementById('canvasSizeInfo').textContent = `${width} × ${height}`;
+        }
+        if (document.getElementById('canvasWidth')) {
+            document.getElementById('canvasWidth').value = width;
+        }
+        if (document.getElementById('canvasHeight')) {
+            document.getElementById('canvasHeight').value = height;
+        }
+    }
+
+    setBackgroundStyle(style) {
+        this.backgroundStyle = style;
+        this.render();
+    }
+
     handleMouseDown(e) {
         const pos = Utils.getEventPos(e, this.canvas);
         const element = this.getElementAt(pos.x, pos.y);
         
         if (element) {
-            // 选中元素
             this.selectedId = element.id;
             this.isDragging = true;
             this.dragStartPos = pos;
             this.dragStartElementPos = { x: element.x, y: element.y };
-            this.updateSelectionBox();
             
             if (this.onSelectionChange) {
                 this.onSelectionChange(element.id);
             }
         } else {
-            // 点击空白处，取消选中
             this.selectedId = null;
             this.updateSelectionBox();
             
@@ -143,13 +197,8 @@ class CanvasManager {
                 this.onSelectionChange(null);
             }
         }
-        
-        this.render();
     }
 
-    /**
-     * 处理触摸开始
-     */
     handleTouchStart(e) {
         if (e.touches.length === 1) {
             this.handleMouseDown(e);
