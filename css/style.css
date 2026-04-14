@@ -241,6 +241,69 @@ body {
 }
 
 /* ========================================
+   预设按钮样式
+   ======================================== */
+.presets-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.preset-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 8px;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--panel-bg);
+    color: var(--text-color);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.preset-btn:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.preset-btn.active {
+    border-color: var(--primary-color);
+    background: rgba(74, 144, 217, 0.05);
+}
+
+.size-preset .preset-name {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.size-preset .preset-ratio {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.style-preset .style-preview {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    box-shadow: var(--shadow-sm);
+}
+
+.style-preset .style-name {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.custom-size {
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+/* ========================================
    画布区域
    ======================================== */
 .canvas-wrapper {

@@ -49,6 +49,9 @@ class PosterEditor {
         // 设置回调函数
         this.setupCallbacks();
         
+        // 绑定预设功能事件
+        this.setupPresetEvents();
+        
         // 添加初始历史记录
         this.historyManager.add([], null);
         
@@ -56,6 +59,69 @@ class PosterEditor {
         this.updateUI();
         
         console.log('Poster Editor initialized successfully');
+    }
+
+    /**
+     * 绑定预设功能事件
+     */
+    setupPresetEvents() {
+        // 尺寸预设按钮
+        document.querySelectorAll('.size-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const width = parseInt(btn.dataset.width);
+                const height = parseInt(btn.dataset.height);
+                
+                // 更新输入框
+                document.getElementById('canvasWidth').value = width;
+                document.getElementById('canvasHeight').value = height;
+                
+                // 应用尺寸
+                this.canvasManager.setSize(width, height);
+                
+                // 更新按钮状态
+                document.querySelectorAll('.size-preset').forEach(b => {
+                    b.classList.remove('active');
+                });
+                btn.classList.add('active');
+                
+                // 添加到历史记录
+                this.historyManager.add(
+                    this.elementManager.elements,
+                    this.elementManager.selectedId
+                );
+            });
+        });
+        
+        // 应用自定义尺寸
+        document.getElementById('applySize').addEventListener('click', () => {
+            const width = parseInt(document.getElementById('canvasWidth').value);
+            const height = parseInt(document.getElementById('canvasHeight').value);
+            
+            if (width >= 100 && width <= 4000 && height >= 100 && height <= 4000) {
+                this.canvasManager.setSize(width, height);
+                
+                // 清除预设按钮状态
+                document.querySelectorAll('.size-preset').forEach(b => {
+                    b.classList.remove('active');
+                });
+                
+                // 添加到历史记录
+                this.historyManager.add(
+                    this.elementManager.elements,
+                    this.elementManager.selectedId
+                );
+            } else {
+                Utils.showToast('尺寸范围应在 100 - 4000 像素之间');
+            }
+        });
+        
+        // 背景样式预设按钮
+        document.querySelectorAll('.style-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const bgStyle = btn.dataset.bg;
+                this.canvasManager.setBackgroundStyle(bgStyle);
+            });
+        });
     }
 
     /**
