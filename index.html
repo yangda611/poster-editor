@@ -88,6 +88,71 @@
                     <small>支持 JPG, PNG, GIF</small>
                 </div>
             </div>
+            
+            <div class="panel-section">
+                <h3 class="panel-title">画布尺寸</h3>
+                <div class="presets-grid">
+                    <button class="preset-btn size-preset" data-width="800" data-height="800" data-ratio="1:1">
+                        <span class="preset-name">正方形</span>
+                        <span class="preset-ratio">1:1</span>
+                    </button>
+                    <button class="preset-btn size-preset" data-width="960" data-height="540" data-ratio="16:9">
+                        <span class="preset-name">横屏</span>
+                        <span class="preset-ratio">16:9</span>
+                    </button>
+                    <button class="preset-btn size-preset" data-width="640" data-height="800" data-ratio="4:5">
+                        <span class="preset-name">竖屏</span>
+                        <span class="preset-ratio">4:5</span>
+                    </button>
+                    <button class="preset-btn size-preset" data-width="1080" data-height="1920" data-ratio="9:16">
+                        <span class="preset-name">手机</span>
+                        <span class="preset-ratio">9:16</span>
+                    </button>
+                </div>
+                <div class="custom-size">
+                    <div class="prop-row">
+                        <div class="prop-group">
+                            <label>宽度</label>
+                            <input type="number" id="canvasWidth" step="1" min="100" max="4000" value="800">
+                        </div>
+                        <div class="prop-group">
+                            <label>高度</label>
+                            <input type="number" id="canvasHeight" step="1" min="100" max="4000" value="600">
+                        </div>
+                    </div>
+                    <button id="applySize" class="tool-btn primary" style="width: 100%; margin-top: 8px;">应用尺寸</button>
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <h3 class="panel-title">背景样式</h3>
+                <div class="presets-grid">
+                    <button class="preset-btn style-preset active" data-bg="white">
+                        <div class="style-preview" style="background: #ffffff; border: 1px solid #e0e0e0;"></div>
+                        <span class="style-name">浅色</span>
+                    </button>
+                    <button class="preset-btn style-preset" data-bg="dark">
+                        <div class="style-preview" style="background: #1a1a2e;"></div>
+                        <span class="style-name">深色</span>
+                    </button>
+                    <button class="preset-btn style-preset" data-bg="gradient1">
+                        <div class="style-preview" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                        <span class="style-name">渐变紫</span>
+                    </button>
+                    <button class="preset-btn style-preset" data-bg="gradient2">
+                        <div class="style-preview" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                        <span class="style-name">渐变粉</span>
+                    </button>
+                    <button class="preset-btn style-preset" data-bg="gradient3">
+                        <div class="style-preview" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);"></div>
+                        <span class="style-name">渐变蓝</span>
+                    </button>
+                    <button class="preset-btn style-preset" data-bg="gradient4">
+                        <div class="style-preview" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);"></div>
+                        <span class="style-name">渐变绿</span>
+                    </button>
+                </div>
+            </div>
         </aside>
 
         <!-- 画布区域 -->
