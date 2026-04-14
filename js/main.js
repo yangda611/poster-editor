@@ -5,14 +5,13 @@
 
 class PosterEditor {
     constructor() {
-        // 初始化模块
         this.elementManager = new ElementManager();
         this.historyManager = new HistoryManager(50);
         this.canvasManager = null;
         this.propertiesPanel = null;
         this.toolbarManager = null;
+        this.presetManager = null;
         
-        // 防抖处理的更新函数
         this.debouncedUpdate = Utils.debounce(this.updateElementFromPanel.bind(this), 100);
         
         this.init();
@@ -20,7 +19,6 @@ class PosterEditor {
 
     async init() {
         try {
-            // 等待DOM加载完成
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', () => this.setup());
             } else {
@@ -33,26 +31,26 @@ class PosterEditor {
     }
 
     setup() {
-        // 初始化画布管理器
         this.canvasManager = new CanvasManager('editorCanvas', 'canvasContainer');
         
-        // 初始化属性面板
         this.propertiesPanel = new PropertiesPanel(this.elementManager);
         
-        // 初始化工具栏
         this.toolbarManager = new ToolbarManager(
             this.elementManager,
             this.canvasManager,
             this.historyManager
         );
         
-        // 设置回调函数
+        this.presetManager = new PresetManager(
+            this.canvasManager,
+            this.elementManager,
+            this.historyManager
+        );
+        
         this.setupCallbacks();
         
-        // 添加初始历史记录
         this.historyManager.add([], null);
         
-        // 更新UI
         this.updateUI();
         
         console.log('Poster Editor initialized successfully');

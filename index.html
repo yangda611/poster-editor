@@ -88,6 +88,84 @@
                     <small>支持 JPG, PNG, GIF</small>
                 </div>
             </div>
+
+            <div class="panel-section">
+                <h3 class="panel-title">尺寸预设</h3>
+                <div class="preset-grid" id="sizePresets">
+                    <button class="preset-btn active" data-ratio="4:3" data-width="800" data-height="600" title="4:3 横屏">
+                        <div class="preset-preview" style="aspect-ratio: 4/3;"></div>
+                        <span>4:3</span>
+                        <small>横屏</small>
+                    </button>
+                    <button class="preset-btn" data-ratio="1:1" data-width="600" data-height="600" title="1:1 方形">
+                        <div class="preset-preview" style="aspect-ratio: 1/1;"></div>
+                        <span>1:1</span>
+                        <small>方形</small>
+                    </button>
+                    <button class="preset-btn" data-ratio="16:9" data-width="800" data-height="450" title="16:9 宽屏">
+                        <div class="preset-preview" style="aspect-ratio: 16/9;"></div>
+                        <span>16:9</span>
+                        <small>宽屏</small>
+                    </button>
+                    <button class="preset-btn" data-ratio="9:16" data-width="450" data-height="800" title="9:16 竖屏">
+                        <div class="preset-preview" style="aspect-ratio: 9/16;"></div>
+                        <span>9:16</span>
+                        <small>竖屏</small>
+                    </button>
+                    <button class="preset-btn" data-ratio="4:5" data-width="480" data-height="600" title="4:5 Instagram">
+                        <div class="preset-preview" style="aspect-ratio: 4/5;"></div>
+                        <span>4:5</span>
+                        <small>Instagram</small>
+                    </button>
+                    <button class="preset-btn" data-ratio="3:4" data-width="450" data-height="600" title="3:4 竖版">
+                        <div class="preset-preview" style="aspect-ratio: 3/4;"></div>
+                        <span>3:4</span>
+                        <small>竖版</small>
+                    </button>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3 class="panel-title">样式预设</h3>
+                <div class="style-presets" id="stylePresets">
+                    <button class="style-preset-btn active" data-style="light" title="浅色背景">
+                        <div class="style-preview light-bg">
+                            <div class="style-demo-text">Aa</div>
+                        </div>
+                        <span>浅色</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="dark" title="深色背景">
+                        <div class="style-preview dark-bg">
+                            <div class="style-demo-text">Aa</div>
+                        </div>
+                        <span>深色</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="gradient1" title="渐变背景1">
+                        <div class="style-preview gradient-bg-1">
+                            <div class="style-demo-text">Aa</div>
+                        </div>
+                        <span>渐变1</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="gradient2" title="渐变背景2">
+                        <div class="style-preview gradient-bg-2">
+                            <div class="style-demo-text">Aa</div>
+                        </div>
+                        <span>渐变2</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="gradient3" title="渐变背景3">
+                        <div class="style-preview gradient-bg-3">
+                            <div class="style-demo-text">Aa</div>
+                        </div>
+                        <span>渐变3</span>
+                    </button>
+                    <button class="style-preset-btn" data-style="warm" title="暖色背景">
+                        <div class="style-preview warm-bg">
+                            <div class="style-demo-text">Aa</div>
+                        </div>
+                        <span>暖色</span>
+                    </button>
+                </div>
+            </div>
         </aside>
 
         <!-- 画布区域 -->
@@ -301,6 +379,7 @@
     <script src="js/canvas.js"></script>
     <script src="js/properties.js"></script>
     <script src="js/toolbar.js"></script>
+    <script src="js/presets.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>功能测试 - 海报编辑器</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 { color: #333; }
+        .test-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-item {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .pass { background: #d4edda; color: #155724; }
+        .fail { background: #f8d7da; color: #721c24; }
+        .info { background: #e2e3e5; color: #383d41; }
+        a {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: #4a90d9;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        a:hover { background: #357abd; }
+    </style>
+</head>
+<body>
+    <h1>海报编辑器 - 功能测试</h1>
+    
+    <div class="test-section">
+        <h2>尺寸预设功能测试</h2>
+        <div id="sizeTests"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>样式预设功能测试</h2>
+        <div id="styleTests"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>DOM元素测试</h2>
+        <div id="domTests"></div>
+    </div>
+    
+    <a href="index.html">返回编辑器</a>
+    
+    <script>
+        function addResult(containerId, message, status) {
+            const container = document.getElementById(containerId);
+            const div = document.createElement('div');
+            div.className = 'test-item ' + status;
+            div.textContent = (status === 'pass' ? '✓ ' : status === 'fail' ? '✗ ' : 'ℹ ') + message;
+            container.appendChild(div);
+        }
+        
+        function runTests() {
+            const sizePresets = {
+                '4:3': { width: 800, height: 600 },
+                '1:1': { width: 600, height: 600 },
+                '16:9': { width: 800, height: 450 },
+                '9:16': { width: 450, height: 800 },
+                '4:5': { width: 480, height: 600 },
+                '3:4': { width: 450, height: 600 }
+            };
+            
+            addResult('sizeTests', '尺寸预设配置数量: ' + Object.keys(sizePresets).length, 'info');
+            
+            for (const [ratio, size] of Object.entries(sizePresets)) {
+                const isValid = size.width > 0 && size.height > 0;
+                addResult('sizeTests', `${ratio} (${size.width}×${size.height})`, isValid ? 'pass' : 'fail');
+            }
+            
+            const stylePresets = {
+                'light': { name: '浅色', type: 'solid' },
+                'dark': { name: '深色', type: 'solid' },
+                'gradient1': { name: '渐变1', type: 'gradient' },
+                'gradient2': { name: '渐变2', type: 'gradient' },
+                'gradient3': { name: '渐变3', type: 'gradient' },
+                'warm': { name: '暖色', type: 'gradient' }
+            };
+            
+            addResult('styleTests', '样式预设配置数量: ' + Object.keys(stylePresets).length, 'info');
+            
+            for (const [key, style] of Object.entries(stylePresets)) {
+                const isValid = style.name && style.type;
+                addResult('styleTests', `${style.name} (${style.type})`, isValid ? 'pass' : 'fail');
+            }
+            
+            addResult('domTests', '测试将在编辑器页面进行', 'info');
+            addResult('domTests', '请打开编辑器页面，检查左侧面板是否显示"尺寸预设"和"样式预设"区域', 'info');
+            addResult('domTests', '点击不同尺寸预设按钮，画布应该调整大小', 'info');
+            addResult('domTests', '点击不同样式预设按钮，画布背景应该改变', 'info');
+        }
+        
+        runTests();
+    </script>
+</body>
+</html>

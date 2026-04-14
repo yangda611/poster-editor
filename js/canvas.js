@@ -106,14 +106,47 @@ class CanvasManager {
      * 渲染画布
      */
     render() {
-        // 清空画布
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
-        // 按zIndex排序并渲染
+        this.renderBackground();
+        
         const sorted = [...this.elements].sort((a, b) => a.zIndex - b.zIndex);
         sorted.forEach(element => {
             this.renderer.render(element);
         });
+    }
+
+    renderBackground() {
+        if (!this.backgroundStyle) {
+            this.ctx.fillStyle = '#ffffff';
+            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+            return;
+        }
+        
+        if (this.backgroundStyle.type === 'solid') {
+            this.ctx.fillStyle = this.backgroundStyle.color;
+            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        } else if (this.backgroundStyle.type === 'gradient') {
+            const angle = this.backgroundStyle.angle || 0;
+            const rad = (angle - 90) * Math.PI / 180;
+            const centerX = this.canvas.width / 2;
+            const centerY = this.canvas.height / 2;
+            const size = Math.max(this.canvas.width, this.canvas.height);
+            
+            const x1 = centerX - Math.cos(rad) * size;
+            const y1 = centerY - Math.sin(rad) * size;
+            const x2 = centerX + Math.cos(rad) * size;
+            const y2 = centerY + Math.sin(rad) * size;
+            
+            const gradient = this.ctx.createLinearGradient(x1, y1, x2, y2);
+            
+            this.backgroundStyle.stops.forEach(stop => {
+                gradient.addColorStop(stop.offset, stop.color);
+            });
+            
+            this.ctx.fillStyle = gradient;
+            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        }
     }
 
     /**
