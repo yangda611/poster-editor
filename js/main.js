@@ -79,6 +79,13 @@ class PosterEditor {
             this.updateUI();
         };
 
+        // 画布尺寸变化回调
+        this.canvasManager.onCanvasResize = (width, height) => {
+            // 添加到历史记录
+            this.historyManager.add(this.elementManager.elements, this.elementManager.selectedId);
+            this.updateUI();
+        };
+
         // 属性面板变化回调
         this.propertiesPanel.onPropertyChange = (property, value) => {
             this.debouncedUpdate(property, value);

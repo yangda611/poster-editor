@@ -9,7 +9,7 @@ class CanvasManager {
         this.container = document.getElementById(containerId);
         this.ctx = this.canvas.getContext('2d');
         this.renderer = new ElementRenderer(this.ctx);
-        
+
         // 状态
         this.elements = [];
         this.selectedId = null;
@@ -21,22 +21,30 @@ class CanvasManager {
         this.dragStartSize = { width: 0, height: 0 };
         this.dragStartRotation = 0;
         this.activeHandle = null;
-        
+
         // 参考线
         this.guides = {
             h: null,
             v: null,
             show: false
         };
-        
+
         // 吸附设置
         this.snapThreshold = 10;
         this.showGuides = true;
-        
+
+        // 背景样式
+        this.backgroundStyle = {
+            type: 'solid', // solid, gradient
+            color: '#ffffff',
+            gradient: null
+        };
+
         // 回调函数
         this.onSelectionChange = null;
         this.onElementsChange = null;
-        
+        this.onCanvasResize = null;
+
         this.init();
     }
 
@@ -108,12 +116,83 @@ class CanvasManager {
     render() {
         // 清空画布
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        
+
+        // 绘制背景
+        this.renderBackground();
+
         // 按zIndex排序并渲染
         const sorted = [...this.elements].sort((a, b) => a.zIndex - b.zIndex);
         sorted.forEach(element => {
             this.renderer.render(element);
         });
+    }
+
+    /**
+     * 渲染背景
+     */
+    renderBackground() {
+        if (this.backgroundStyle.type === 'gradient' && this.backgroundStyle.gradient) {
+            // 创建渐变
+            const gradient = this.ctx.createLinearGradient(
+                0, 0, this.canvas.width, this.canvas.height
+            );
+            this.backgroundStyle.gradient.stops.forEach(stop => {
+                gradient.addColorStop(stop.offset, stop.color);
+            });
+            this.ctx.fillStyle = gradient;
+        } else {
+            this.ctx.fillStyle = this.backgroundStyle.color;
+        }
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+
+    /**
+     * 设置画布尺寸
+     * @param {number} width - 宽度
+     * @param {number} height - 高度
+     */
+    setCanvasSize(width, height) {
+        // 保存当前画布内容
+        const tempCanvas = document.createElement('canvas');
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCanvas.width = this.canvas.width;
+        tempCanvas.height = this.canvas.height;
+        tempCtx.drawImage(this.canvas, 0, 0);
+
+        // 设置新尺寸
+        this.canvas.width = width;
+        this.canvas.height = height;
+
+        // 恢复内容（居中）
+        const offsetX = (width - tempCanvas.width) / 2;
+        const offsetY = (height - tempCanvas.height) / 2;
+        this.ctx.drawImage(tempCanvas, Math.max(0, offsetX), Math.max(0, offsetY));
+
+        // 调整元素位置（保持相对位置）
+        const scaleX = width / tempCanvas.width;
+        const scaleY = height / tempCanvas.height;
+        this.elements.forEach(element => {
+            element.x = element.x * scaleX;
+            element.y = element.y * scaleY;
+        });
+
+        // 重新渲染
+        this.render();
+        this.updateSelectionBox();
+
+        // 触发回调
+        if (this.onCanvasResize) {
+            this.onCanvasResize(width, height);
+        }
+    }
+
+    /**
+     * 设置背景样式
+     * @param {Object} style - 背景样式配置
+     */
+    setBackgroundStyle(style) {
+        this.backgroundStyle = { ...this.backgroundStyle, ...style };
+        this.render();
     }
 
     /**
